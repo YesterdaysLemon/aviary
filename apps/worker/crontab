@@ -1,0 +1,4 @@
+# Monday at 16:00 UTC (08:00 PST / 09:00 PDT). Graphile Worker cron is UTC.
+# A stable id, one serial queue, limited backfill, retries, and a job key prevent
+# duplicate scheduling. The database week key is a second idempotency boundary.
+0 16 * * 1 weekly_generation ?id=canopyWeeklyBird&fill=8d&max=5&queue=generation&jobKey=canopy:weekly-generation&jobKeyMode=preserve_run_at

@@ -1,0 +1,59 @@
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	@immutable_assets path /assets/*
+	handle @immutable_assets {
+		header >Cache-Control "public, max-age=31536000, immutable"
+		header >X-Content-Type-Options "nosniff"
+		reverse_proxy api:3001
+	}
+
+	@bootstrap_assets path /birds/*/*.glb /birds/*/*.webp /birds/*/*.png /birds/*/*.jpg /birds/*/*.jpeg
+	handle @bootstrap_assets {
+		header >Cache-Control "public, max-age=31536000, immutable"
+		header >X-Content-Type-Options "nosniff"
+		reverse_proxy web:3000
+	}
+
+	@bootstrap_catalog path /birds/catalog.json
+	handle @bootstrap_catalog {
+		header >Cache-Control "public, max-age=60, must-revalidate"
+		reverse_proxy web:3000
+	}
+
+	@remote_admin {
+		path /api/v1/admin/*
+		not remote_ip private_ranges
+	}
+	handle @remote_admin {
+		respond 404
+	}
+
+	handle_path /api/* {
+		header >Cache-Control "no-store"
+		reverse_proxy api:3001
+	}
+
+	@health path /health/*
+	handle @health {
+		header >Cache-Control "no-store"
+		reverse_proxy api:3001
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		-Server
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
