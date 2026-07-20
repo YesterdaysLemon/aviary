@@ -1,0 +1,76 @@
+{
+  "species": "Keel-billed Toucan",
+  "scientificName": "Ramphastos sulfuratus",
+  "prompt": "Full-body studio reference of an anatomically accurate adult Keel-billed Toucan, black plumage, bright yellow throat and large green orange red bill. Calm upright perched posture, wings folded, tail and both zygodactyl feet fully visible, centered front three-quarter view, soft even natural-history lighting, plain pale gray seamless background, one bird only.",
+  "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+  "provider": "tripo",
+  "providerApiVersion": "v2/openapi",
+  "providerModelVersion": "P1-20260311",
+  "modelSeed": 17021,
+  "textureSeed": 27021,
+  "requestedFaceLimit": 7000,
+  "pbr": true,
+  "textureQuality": "standard",
+  "generatedAt": "2026-07-20T03:55:19.321Z",
+  "consumedCredits": 65,
+  "rights": {
+    "accountClass": "paid Tripo API credits",
+    "basis": "Tripo Terms of Service sections 3.2 and 5.2.2 (Paid Users)",
+    "termsUrl": "https://www.tripo3d.ai/terms",
+    "termsRetrievedOn": "2026-07-20",
+    "notice": "Non-exclusive; subject to provider terms, applicable law, and third-party rights; uniqueness and non-infringement are not guaranteed."
+  },
+  "pipeline": {
+    "promptTemplateRevision": "bootstrap-multiview-v1",
+    "validationPolicyVersion": "canopy-bird-v1",
+    "validator": "Khronos glTF Validator 2.0.0-dev.3.10",
+    "validationReportSha256": {
+      "raw": "424f331a6d72e29ca638fb64ba673e8b47f074261cb0b589c960caa6c03f4528",
+      "lod0": "9bd8cd24914207bde8b917b5e1215d3d403443d2e882347776b20eb1692f2e53",
+      "lod1": "469e9883602e33c36b7ccba906a3e972cd223d95efbc6c9ab0d05d6aa015ee8f",
+      "lod2": "b0aac041c0c5dd77428df1799f29dfce70dd113e577bc56a0ab94d7f3d7054cd"
+    }
+  },
+  "taskIds": {
+    "reference": "6e6d1631-e599-450d-84ef-ff8f9ffe877d",
+    "multiview": "e00ae580-c7c4-484c-8c25-3044168055b6",
+    "model": "81fbaf2f-6ce1-4288-9c52-ecbae5bc4b82"
+  },
+  "files": {
+    "reference": {
+      "path": "data/bootstrap/keel-billed-toucan-a/reference.png",
+      "bytes": 93357,
+      "sha256": "131f25ff63fcdc02711dde716f6e893adeb98938b6253a9416ad6ac7b4267bdc"
+    },
+    "front": {
+      "path": "data/bootstrap/keel-billed-toucan-a/front.png",
+      "bytes": 100303,
+      "sha256": "8b1e3231ab49bb705e074c239026f43dc366620277c9e945464a6d22684ff40b"
+    },
+    "left": {
+      "path": "data/bootstrap/keel-billed-toucan-a/left.png",
+      "bytes": 112162,
+      "sha256": "829c835b70782304de201154bd57f8b3e26c2b90c81f19f6ec07a28a7da81476"
+    },
+    "back": {
+      "path": "data/bootstrap/keel-billed-toucan-a/back.png",
+      "bytes": 95354,
+      "sha256": "7f30c784a5265c5bdff00f17cfee51862c59996c2ebd8329be63d78c12c8243e"
+    },
+    "right": {
+      "path": "data/bootstrap/keel-billed-toucan-a/right.png",
+      "bytes": 119528,
+      "sha256": "a096175dd7fa5c898c1f75979488fc9681dfcc4fd802b9173cf2cd50c3d71754"
+    },
+    "model": {
+      "path": "data/bootstrap/keel-billed-toucan-a/model.raw.glb",
+      "bytes": 742832,
+      "sha256": "a07edd86683d361011483e49150e99ccc7679f66f86cda5d672e5c22b660df9f"
+    },
+    "preview": {
+      "path": "data/bootstrap/keel-billed-toucan-a/preview.webp",
+      "bytes": 12414,
+      "sha256": "fc7a8dc4179398319ee2835a5dbca7145a4a5cf2b323cfca4585c7d84dbf87b7"
+    }
+  }
+}

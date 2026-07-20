@@ -1,0 +1,222 @@
+{
+  "version": "seed-f57cc5da6ab4",
+  "generatedAt": "2026-07-20T04:00:00.000Z",
+  "birds": [
+    {
+      "id": "seed-gouldian-finch",
+      "slug": "gouldian-finch",
+      "commonName": "Gouldian Finch",
+      "scientificName": "Erythrura gouldiae",
+      "description": "A jewel-bright Australian grass finch with a compact silhouette and a softly inquisitive stance.",
+      "conservationStatus": "Least Concern",
+      "habitat": "Tropical savanna woodland near permanent water",
+      "region": "Northern Australia",
+      "generatedAt": "2026-07-20T03:48:21.050Z",
+      "publishedAt": "2026-07-20T04:00:00.000Z",
+      "status": "published",
+      "featured": false,
+      "provenance": {
+        "provider": "tripo",
+        "modelVersion": "P1-20260311",
+        "promptSummary": "Gouldian Finch, folded-wing perched natural-history reference",
+        "generatedAt": "2026-07-20T03:48:21.050Z"
+      },
+      "assets": {
+        "model": {
+          "url": "/birds/d2760c12e1e6f45cabf26c71103de3f21dce06826212593120fe632ed9311a6c/gouldian-finch-lod0.glb",
+          "sha256": "d2760c12e1e6f45cabf26c71103de3f21dce06826212593120fe632ed9311a6c",
+          "bytes": 796124,
+          "mediaType": "model/gltf-binary",
+          "level": 0,
+          "triangles": 7415
+        },
+        "lods": [
+          {
+            "url": "/birds/d2760c12e1e6f45cabf26c71103de3f21dce06826212593120fe632ed9311a6c/gouldian-finch-lod0.glb",
+            "sha256": "d2760c12e1e6f45cabf26c71103de3f21dce06826212593120fe632ed9311a6c",
+            "bytes": 796124,
+            "mediaType": "model/gltf-binary",
+            "level": 0,
+            "triangles": 7415
+          },
+          {
+            "url": "/birds/706a5d642f66debc010060379fac3de53ecd91d5a22c21a4bad2e77a24d57374/gouldian-finch-lod1.glb",
+            "sha256": "706a5d642f66debc010060379fac3de53ecd91d5a22c21a4bad2e77a24d57374",
+            "bytes": 334100,
+            "mediaType": "model/gltf-binary",
+            "level": 1,
+            "triangles": 4078
+          },
+          {
+            "url": "/birds/a9df088e3ce4b5c8989d3342861de1b9f0e72663a17afe0fceff8475238b6dde/gouldian-finch-lod2.glb",
+            "sha256": "a9df088e3ce4b5c8989d3342861de1b9f0e72663a17afe0fceff8475238b6dde",
+            "bytes": 147496,
+            "mediaType": "model/gltf-binary",
+            "level": 2,
+            "triangles": 2786
+          }
+        ],
+        "preview": {
+          "url": "/birds/8659510349a94f775518f6d9c17945357025fdb19816d9325bc62d137351fdc6/gouldian-finch-preview.webp",
+          "sha256": "8659510349a94f775518f6d9c17945357025fdb19816d9325bc62d137351fdc6",
+          "bytes": 24512,
+          "mediaType": "image/webp"
+        },
+        "reference": {
+          "url": "/birds/25c5cd5e394907c756bb970118f4a4975fcdd4682b6ea1e94dc0370bb041cfcf/gouldian-finch-reference.png",
+          "sha256": "25c5cd5e394907c756bb970118f4a4975fcdd4682b6ea1e94dc0370bb041cfcf",
+          "bytes": 125448,
+          "mediaType": "image/png"
+        }
+      },
+      "animation": {
+        "personality": "curious",
+        "scale": 0.76
+      }
+    },
+    {
+      "id": "seed-lilac-breasted-roller",
+      "slug": "lilac-breasted-roller",
+      "commonName": "Lilac-breasted Roller",
+      "scientificName": "Coracias caudatus",
+      "description": "A vivid roller with a lilac breast, turquoise belly, and the poised profile of an exposed-perch hunter.",
+      "conservationStatus": "Least Concern",
+      "habitat": "Open savanna and lightly wooded grassland",
+      "region": "Eastern and southern Africa",
+      "generatedAt": "2026-07-20T03:52:38.293Z",
+      "publishedAt": "2026-07-20T04:00:00.000Z",
+      "status": "published",
+      "featured": true,
+      "provenance": {
+        "provider": "tripo",
+        "modelVersion": "P1-20260311",
+        "promptSummary": "Lilac-breasted Roller, folded-wing perched natural-history reference",
+        "generatedAt": "2026-07-20T03:52:38.293Z"
+      },
+      "assets": {
+        "model": {
+          "url": "/birds/3a82b86a8ed7424db00c00a338008c114a9370c88559034ad2f44c851ab92bde/lilac-breasted-roller-lod0.glb",
+          "sha256": "3a82b86a8ed7424db00c00a338008c114a9370c88559034ad2f44c851ab92bde",
+          "bytes": 671848,
+          "mediaType": "model/gltf-binary",
+          "level": 0,
+          "triangles": 7652
+        },
+        "lods": [
+          {
+            "url": "/birds/3a82b86a8ed7424db00c00a338008c114a9370c88559034ad2f44c851ab92bde/lilac-breasted-roller-lod0.glb",
+            "sha256": "3a82b86a8ed7424db00c00a338008c114a9370c88559034ad2f44c851ab92bde",
+            "bytes": 671848,
+            "mediaType": "model/gltf-binary",
+            "level": 0,
+            "triangles": 7652
+          },
+          {
+            "url": "/birds/ef8008ec0281ac09ae84aafc38fd012502199ec7478f758c5966d350568417be/lilac-breasted-roller-lod1.glb",
+            "sha256": "ef8008ec0281ac09ae84aafc38fd012502199ec7478f758c5966d350568417be",
+            "bytes": 322592,
+            "mediaType": "model/gltf-binary",
+            "level": 1,
+            "triangles": 4208
+          },
+          {
+            "url": "/birds/035f6976e9dced117eef10b33fea6b4dee2f491404b02c0db9943efd82bf0be5/lilac-breasted-roller-lod2.glb",
+            "sha256": "035f6976e9dced117eef10b33fea6b4dee2f491404b02c0db9943efd82bf0be5",
+            "bytes": 161740,
+            "mediaType": "model/gltf-binary",
+            "level": 2,
+            "triangles": 2811
+          }
+        ],
+        "preview": {
+          "url": "/birds/14e1cddc4d9caf39622a24a98f250e8f1daaad77caae8524ed3cbf5f825ec3b4/lilac-breasted-roller-preview.webp",
+          "sha256": "14e1cddc4d9caf39622a24a98f250e8f1daaad77caae8524ed3cbf5f825ec3b4",
+          "bytes": 19002,
+          "mediaType": "image/webp"
+        },
+        "reference": {
+          "url": "/birds/9f762e4badf4cb64eef7c89e6de920acb58af5dc4201a3340e4d8b2bd4124771/lilac-breasted-roller-reference.png",
+          "sha256": "9f762e4badf4cb64eef7c89e6de920acb58af5dc4201a3340e4d8b2bd4124771",
+          "bytes": 80452,
+          "mediaType": "image/png"
+        }
+      },
+      "animation": {
+        "personality": "calm",
+        "scale": 1
+      }
+    },
+    {
+      "id": "seed-keel-billed-toucan",
+      "slug": "keel-billed-toucan",
+      "commonName": "Keel-billed Toucan",
+      "scientificName": "Ramphastos sulfuratus",
+      "description": "A sociable canopy toucan with a rainbow bill, yellow bib, and an unmistakably bold tropical profile.",
+      "conservationStatus": "Least Concern",
+      "habitat": "Lowland tropical forest and forest edge",
+      "region": "Central America and northern South America",
+      "generatedAt": "2026-07-20T03:55:19.321Z",
+      "publishedAt": "2026-07-20T04:00:00.000Z",
+      "status": "published",
+      "featured": false,
+      "provenance": {
+        "provider": "tripo",
+        "modelVersion": "P1-20260311",
+        "promptSummary": "Keel-billed Toucan, folded-wing perched natural-history reference",
+        "generatedAt": "2026-07-20T03:55:19.321Z"
+      },
+      "assets": {
+        "model": {
+          "url": "/birds/048c23c076eb52456dba7b151ae87d9867475279f4df4951123b34ee0c53c1c8/keel-billed-toucan-lod0.glb",
+          "sha256": "048c23c076eb52456dba7b151ae87d9867475279f4df4951123b34ee0c53c1c8",
+          "bytes": 327152,
+          "mediaType": "model/gltf-binary",
+          "level": 0,
+          "triangles": 6743
+        },
+        "lods": [
+          {
+            "url": "/birds/048c23c076eb52456dba7b151ae87d9867475279f4df4951123b34ee0c53c1c8/keel-billed-toucan-lod0.glb",
+            "sha256": "048c23c076eb52456dba7b151ae87d9867475279f4df4951123b34ee0c53c1c8",
+            "bytes": 327152,
+            "mediaType": "model/gltf-binary",
+            "level": 0,
+            "triangles": 6743
+          },
+          {
+            "url": "/birds/82af2dfd48d32c3db156c87b00fd66ab89c45ace27e09926b14779870254bb1a/keel-billed-toucan-lod1.glb",
+            "sha256": "82af2dfd48d32c3db156c87b00fd66ab89c45ace27e09926b14779870254bb1a",
+            "bytes": 159384,
+            "mediaType": "model/gltf-binary",
+            "level": 1,
+            "triangles": 3707
+          },
+          {
+            "url": "/birds/3eddfdac666f6ddc7e30452ede8ecf90046b91df398810eea2da3cd498bf7700/keel-billed-toucan-lod2.glb",
+            "sha256": "3eddfdac666f6ddc7e30452ede8ecf90046b91df398810eea2da3cd498bf7700",
+            "bytes": 77252,
+            "mediaType": "model/gltf-binary",
+            "level": 2,
+            "triangles": 1887
+          }
+        ],
+        "preview": {
+          "url": "/birds/fc7a8dc4179398319ee2835a5dbca7145a4a5cf2b323cfca4585c7d84dbf87b7/keel-billed-toucan-preview.webp",
+          "sha256": "fc7a8dc4179398319ee2835a5dbca7145a4a5cf2b323cfca4585c7d84dbf87b7",
+          "bytes": 12414,
+          "mediaType": "image/webp"
+        },
+        "reference": {
+          "url": "/birds/131f25ff63fcdc02711dde716f6e893adeb98938b6253a9416ad6ac7b4267bdc/keel-billed-toucan-reference.png",
+          "sha256": "131f25ff63fcdc02711dde716f6e893adeb98938b6253a9416ad6ac7b4267bdc",
+          "bytes": 93357,
+          "mediaType": "image/png"
+        }
+      },
+      "animation": {
+        "personality": "lively",
+        "scale": 1.22
+      }
+    }
+  ]
+}

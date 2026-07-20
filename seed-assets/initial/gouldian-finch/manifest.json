@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "species": {
+    "speciesCode": "gouldian-finch",
+    "slug": "gouldian-finch",
+    "commonName": "Gouldian Finch",
+    "scientificName": "Erythrura gouldiae",
+    "habitat": "Tropical savanna woodland near permanent water",
+    "description": "A jewel-bright Australian grass finch with a compact silhouette and a softly inquisitive stance.",
+    "conservationStatus": "Least Concern",
+    "promptHints": [
+      "Gouldian Finch",
+      "Tropical savanna woodland near permanent water"
+    ],
+    "personality": "curious",
+    "displayScale": 0.76
+  },
+  "generation": {
+    "provider": "tripo",
+    "modelVersion": "P1-20260311",
+    "providerTaskIds": [
+      "e9c3fdb8-974d-49b6-9427-6739d0185bfd",
+      "c57d043e-b8a6-4027-ab9b-3d4ecfb9e2fb",
+      "c2fd2cb1-079f-4b19-bdc9-a8a29de05d05"
+    ],
+    "prompt": "Single adult Gouldian Finch as a clean photorealistic museum specimen reference, red face, violet breast, golden abdomen and emerald folded wings. Entire bird visible from beak through individual toes, compact calm perching pose without a perch, centered near-frontal three-quarter angle, diffuse studio light, neutral light gray background.",
+    "promptSummary": "Gouldian Finch, folded-wing perched natural-history reference",
+    "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+    "seed": 17002,
+    "generatedAt": "2026-07-20T03:48:21.050Z",
+    "consumedCredits": 65
+  },
+  "assets": {
+    "rawModel": "model.raw.glb",
+    "preview": "preview.webp",
+    "reference": "reference.png",
+    "modelLods": [
+      {
+        "level": 0,
+        "path": "bird-lod0.glb",
+        "triangles": 7415,
+        "sha256": "d2760c12e1e6f45cabf26c71103de3f21dce06826212593120fe632ed9311a6c"
+      },
+      {
+        "level": 1,
+        "path": "bird-lod1.glb",
+        "triangles": 4078,
+        "sha256": "706a5d642f66debc010060379fac3de53ecd91d5a22c21a4bad2e77a24d57374"
+      },
+      {
+        "level": 2,
+        "path": "bird-lod2.glb",
+        "triangles": 2786,
+        "sha256": "a9df088e3ce4b5c8989d3342861de1b9f0e72663a17afe0fceff8475238b6dde"
+      }
+    ]
+  }
+}

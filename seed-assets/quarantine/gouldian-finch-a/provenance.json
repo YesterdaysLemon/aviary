@@ -1,0 +1,73 @@
+{
+  "species": "Gouldian Finch",
+  "scientificName": "Erythrura gouldiae",
+  "prompt": "Full-body studio reference of an anatomically accurate adult Gouldian Finch, vivid purple chest, yellow belly, green back and black face. Calm upright perched posture, wings fully folded, both feet and toes visible and separated, centered front three-quarter view, soft even natural-history illustration lighting, plain pale gray seamless background, one bird only.",
+  "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+  "provider": "tripo",
+  "providerApiVersion": "v2/openapi",
+  "providerModelVersion": "P1-20260311",
+  "modelSeed": 17001,
+  "textureSeed": 27001,
+  "requestedFaceLimit": 6000,
+  "pbr": true,
+  "textureQuality": "standard",
+  "generatedAt": "2026-07-20T03:46:06.626Z",
+  "consumedCredits": 65,
+  "rights": {
+    "accountClass": "paid Tripo API credits",
+    "basis": "Tripo Terms of Service sections 3.2 and 5.2.2 (Paid Users)",
+    "termsUrl": "https://www.tripo3d.ai/terms",
+    "termsRetrievedOn": "2026-07-20",
+    "notice": "Non-exclusive; subject to provider terms, applicable law, and third-party rights; uniqueness and non-infringement are not guaranteed."
+  },
+  "pipeline": {
+    "promptTemplateRevision": "bootstrap-multiview-v1",
+    "validationPolicyVersion": "canopy-bird-v1",
+    "validator": "Khronos glTF Validator 2.0.0-dev.3.10",
+    "validationReportSha256": {
+      "raw": "bdd2fba14ba6d6d9e09a722419ccf22e81ccdd22d8846227c58b4be7b0f33b9b"
+    }
+  },
+  "taskIds": {
+    "reference": "cc92361c-ec42-42bd-b86b-e2bcd3b443f8",
+    "multiview": "346a08bc-df35-462f-a84b-b951be3a44be",
+    "model": "7a323e16-d8b2-4989-ba3f-9751771beca4"
+  },
+  "files": {
+    "reference": {
+      "path": "data/bootstrap/gouldian-finch-a/reference.png",
+      "bytes": 94629,
+      "sha256": "aca7ee49354655918efab06bd092cbc6f86990bf3fb23f1a3cff53cae1c93e78"
+    },
+    "front": {
+      "path": "data/bootstrap/gouldian-finch-a/front.png",
+      "bytes": 107960,
+      "sha256": "67679703a34515473a5c2897870b65c8b69394269ac68a3aee052a678b4575f6"
+    },
+    "left": {
+      "path": "data/bootstrap/gouldian-finch-a/left.png",
+      "bytes": 140789,
+      "sha256": "977102875a3373a799d5714c5939120bfd1210c82d1d507a6d4dcb5e2508bb6c"
+    },
+    "back": {
+      "path": "data/bootstrap/gouldian-finch-a/back.png",
+      "bytes": 138815,
+      "sha256": "c6c109d9cf5297aa83414de400f8e2edf0c392ca2ea70a9a46e8d75ee43308d5"
+    },
+    "right": {
+      "path": "data/bootstrap/gouldian-finch-a/right.png",
+      "bytes": 124507,
+      "sha256": "314298ec3c51aa94151fb8765f1797fc7d04b8374c33ac455b09c40237c7d23f"
+    },
+    "model": {
+      "path": "data/bootstrap/gouldian-finch-a/model.raw.glb",
+      "bytes": 662528,
+      "sha256": "b8568697f807351811e19ea53bd4db714c42edfa39b2aae0da75a07d5b37ddf4"
+    },
+    "preview": {
+      "path": "data/bootstrap/gouldian-finch-a/preview.webp",
+      "bytes": 13826,
+      "sha256": "369ded8711bbe01c6a231de8311d63808904d2fd69d155b76cc06aa67694c970"
+    }
+  }
+}

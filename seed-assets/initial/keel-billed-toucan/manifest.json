@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "species": {
+    "speciesCode": "keel-billed-toucan",
+    "slug": "keel-billed-toucan",
+    "commonName": "Keel-billed Toucan",
+    "scientificName": "Ramphastos sulfuratus",
+    "habitat": "Lowland tropical forest and forest edge",
+    "description": "A sociable canopy toucan with a rainbow bill, yellow bib, and an unmistakably bold tropical profile.",
+    "conservationStatus": "Least Concern",
+    "promptHints": [
+      "Keel-billed Toucan",
+      "Lowland tropical forest and forest edge"
+    ],
+    "personality": "lively",
+    "displayScale": 1.22
+  },
+  "generation": {
+    "provider": "tripo",
+    "modelVersion": "P1-20260311",
+    "providerTaskIds": [
+      "6e6d1631-e599-450d-84ef-ff8f9ffe877d",
+      "e00ae580-c7c4-484c-8c25-3044168055b6",
+      "81fbaf2f-6ce1-4288-9c52-ecbae5bc4b82"
+    ],
+    "prompt": "Full-body studio reference of an anatomically accurate adult Keel-billed Toucan, black plumage, bright yellow throat and large green orange red bill. Calm upright perched posture, wings folded, tail and both zygodactyl feet fully visible, centered front three-quarter view, soft even natural-history lighting, plain pale gray seamless background, one bird only.",
+    "promptSummary": "Keel-billed Toucan, folded-wing perched natural-history reference",
+    "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+    "seed": 17021,
+    "generatedAt": "2026-07-20T03:55:19.321Z",
+    "consumedCredits": 65
+  },
+  "assets": {
+    "rawModel": "model.raw.glb",
+    "preview": "preview.webp",
+    "reference": "reference.png",
+    "modelLods": [
+      {
+        "level": 0,
+        "path": "bird-lod0.glb",
+        "triangles": 6743,
+        "sha256": "048c23c076eb52456dba7b151ae87d9867475279f4df4951123b34ee0c53c1c8"
+      },
+      {
+        "level": 1,
+        "path": "bird-lod1.glb",
+        "triangles": 3707,
+        "sha256": "82af2dfd48d32c3db156c87b00fd66ab89c45ace27e09926b14779870254bb1a"
+      },
+      {
+        "level": 2,
+        "path": "bird-lod2.glb",
+        "triangles": 1887,
+        "sha256": "3eddfdac666f6ddc7e30452ede8ecf90046b91df398810eea2da3cd498bf7700"
+      }
+    ]
+  }
+}

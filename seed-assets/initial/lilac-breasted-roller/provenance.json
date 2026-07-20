@@ -1,0 +1,76 @@
+{
+  "species": "Lilac-breasted Roller",
+  "scientificName": "Coracias caudatus",
+  "prompt": "Single Lilac-breasted Roller isolated as a high-quality museum reference, realistic proportions, lilac throat, cyan underside, deep blue wings folded tightly against the body, forked tail, clear beak, legs and separate toes. Whole bird centered in a poised standing-perch posture, front three-quarter angle, diffuse studio illumination, pale neutral background.",
+  "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+  "provider": "tripo",
+  "providerApiVersion": "v2/openapi",
+  "providerModelVersion": "P1-20260311",
+  "modelSeed": 17012,
+  "textureSeed": 27012,
+  "requestedFaceLimit": 7800,
+  "pbr": true,
+  "textureQuality": "standard",
+  "generatedAt": "2026-07-20T03:52:38.293Z",
+  "consumedCredits": 65,
+  "rights": {
+    "accountClass": "paid Tripo API credits",
+    "basis": "Tripo Terms of Service sections 3.2 and 5.2.2 (Paid Users)",
+    "termsUrl": "https://www.tripo3d.ai/terms",
+    "termsRetrievedOn": "2026-07-20",
+    "notice": "Non-exclusive; subject to provider terms, applicable law, and third-party rights; uniqueness and non-infringement are not guaranteed."
+  },
+  "pipeline": {
+    "promptTemplateRevision": "bootstrap-multiview-v1",
+    "validationPolicyVersion": "canopy-bird-v1",
+    "validator": "Khronos glTF Validator 2.0.0-dev.3.10",
+    "validationReportSha256": {
+      "raw": "a048a0f657e1e85d261f6841950c5e1222e074223f4b6f76cb72fcce3f810c14",
+      "lod0": "d0f74372e30bea71f2e7d9b9fb4316c480ca0134ad141f353f669f5470b77ce4",
+      "lod1": "63b3d3eae7619414a31e7c2bcdee8840d9a2f359ba724165099bf79eef89f69b",
+      "lod2": "e9322452b58966e80f6998509418d639b4fcc025613dcceeb2aead28fec32667"
+    }
+  },
+  "taskIds": {
+    "reference": "5281ddcd-e0fb-452f-b836-fac6508f0057",
+    "multiview": "e75bfdf0-072f-437a-a5ed-b574bec19707",
+    "model": "59895885-a6b3-4d81-93ee-c2895b7dc8fe"
+  },
+  "files": {
+    "reference": {
+      "path": "data/bootstrap/lilac-breasted-roller-b/reference.png",
+      "bytes": 80452,
+      "sha256": "9f762e4badf4cb64eef7c89e6de920acb58af5dc4201a3340e4d8b2bd4124771"
+    },
+    "front": {
+      "path": "data/bootstrap/lilac-breasted-roller-b/front.png",
+      "bytes": 104631,
+      "sha256": "9556fc28dbf8116f4e98db47cb3273dc5a297572eae90661520ee1ffb7d861f6"
+    },
+    "left": {
+      "path": "data/bootstrap/lilac-breasted-roller-b/left.png",
+      "bytes": 94548,
+      "sha256": "8c792fa02a2aecfb54ec4688544c61c6fb20ae32afa5395ff89b6074e5e2097e"
+    },
+    "back": {
+      "path": "data/bootstrap/lilac-breasted-roller-b/back.png",
+      "bytes": 97461,
+      "sha256": "e416839aa59c717eb529f46af9d464ce6a4c629d0c50aab183f952831af2f5bc"
+    },
+    "right": {
+      "path": "data/bootstrap/lilac-breasted-roller-b/right.png",
+      "bytes": 93384,
+      "sha256": "3ff75d1d0daf50bfe790c36ad3f25e852a594add0f879f089d7cd7e5eef4c355"
+    },
+    "model": {
+      "path": "data/bootstrap/lilac-breasted-roller-b/model.raw.glb",
+      "bytes": 1241068,
+      "sha256": "cb83118163c448c82afcafd2ecac1c96a444b4ba77941d07ee1d30dcb5076818"
+    },
+    "preview": {
+      "path": "data/bootstrap/lilac-breasted-roller-b/preview.webp",
+      "bytes": 19002,
+      "sha256": "14e1cddc4d9caf39622a24a98f250e8f1daaad77caae8524ed3cbf5f825ec3b4"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "species": {
+    "speciesCode": "lilac-breasted-roller",
+    "slug": "lilac-breasted-roller",
+    "commonName": "Lilac-breasted Roller",
+    "scientificName": "Coracias caudatus",
+    "habitat": "Open savanna and lightly wooded grassland",
+    "description": "A vivid roller with a lilac breast, turquoise belly, and the poised profile of an exposed-perch hunter.",
+    "conservationStatus": "Least Concern",
+    "promptHints": [
+      "Lilac-breasted Roller",
+      "Open savanna and lightly wooded grassland"
+    ],
+    "personality": "calm",
+    "displayScale": 1
+  },
+  "generation": {
+    "provider": "tripo",
+    "modelVersion": "P1-20260311",
+    "providerTaskIds": [
+      "5281ddcd-e0fb-452f-b836-fac6508f0057",
+      "e75bfdf0-072f-437a-a5ed-b574bec19707",
+      "59895885-a6b3-4d81-93ee-c2895b7dc8fe"
+    ],
+    "prompt": "Single Lilac-breasted Roller isolated as a high-quality museum reference, realistic proportions, lilac throat, cyan underside, deep blue wings folded tightly against the body, forked tail, clear beak, legs and separate toes. Whole bird centered in a poised standing-perch posture, front three-quarter angle, diffuse studio illumination, pale neutral background.",
+    "promptSummary": "Lilac-breasted Roller, folded-wing perched natural-history reference",
+    "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+    "seed": 17012,
+    "generatedAt": "2026-07-20T03:52:38.293Z",
+    "consumedCredits": 65
+  },
+  "assets": {
+    "rawModel": "model.raw.glb",
+    "preview": "preview.webp",
+    "reference": "reference.png",
+    "modelLods": [
+      {
+        "level": 0,
+        "path": "bird-lod0.glb",
+        "triangles": 7652,
+        "sha256": "3a82b86a8ed7424db00c00a338008c114a9370c88559034ad2f44c851ab92bde"
+      },
+      {
+        "level": 1,
+        "path": "bird-lod1.glb",
+        "triangles": 4208,
+        "sha256": "ef8008ec0281ac09ae84aafc38fd012502199ec7478f758c5966d350568417be"
+      },
+      {
+        "level": 2,
+        "path": "bird-lod2.glb",
+        "triangles": 2811,
+        "sha256": "035f6976e9dced117eef10b33fea6b4dee2f491404b02c0db9943efd82bf0be5"
+      }
+    ]
+  }
+}

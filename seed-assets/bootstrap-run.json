@@ -1,0 +1,790 @@
+{
+  "schemaVersion": 1,
+  "provider": "tripo",
+  "apiVersion": "v2/openapi",
+  "modelVersion": "P1-20260311",
+  "hardCapCredits": 390,
+  "createdAt": "2026-07-20T03:44:17.769Z",
+  "candidates": {
+    "gouldian-finch-a": {
+      "id": "gouldian-finch-a",
+      "status": "downloaded",
+      "tasks": {
+        "reference": {
+          "taskId": "cc92361c-ec42-42bd-b86b-e2bcd3b443f8",
+          "type": "text_to_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 5,
+          "createTime": 1784519057
+        },
+        "multiview": {
+          "taskId": "346a08bc-df35-462f-a84b-b951be3a44be",
+          "type": "generate_multiview_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 10,
+          "createTime": 1784519066
+        },
+        "model": {
+          "taskId": "7a323e16-d8b2-4989-ba3f-9751771beca4",
+          "type": "multiview_to_model",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 50,
+          "createTime": 1784519093
+        }
+      },
+      "downloads": {
+        "reference": {
+          "path": "data/bootstrap/gouldian-finch-a/reference.png",
+          "bytes": 94629,
+          "sha256": "aca7ee49354655918efab06bd092cbc6f86990bf3fb23f1a3cff53cae1c93e78"
+        },
+        "front": {
+          "path": "data/bootstrap/gouldian-finch-a/front.png",
+          "bytes": 107960,
+          "sha256": "67679703a34515473a5c2897870b65c8b69394269ac68a3aee052a678b4575f6"
+        },
+        "left": {
+          "path": "data/bootstrap/gouldian-finch-a/left.png",
+          "bytes": 140789,
+          "sha256": "977102875a3373a799d5714c5939120bfd1210c82d1d507a6d4dcb5e2508bb6c"
+        },
+        "back": {
+          "path": "data/bootstrap/gouldian-finch-a/back.png",
+          "bytes": 138815,
+          "sha256": "c6c109d9cf5297aa83414de400f8e2edf0c392ca2ea70a9a46e8d75ee43308d5"
+        },
+        "right": {
+          "path": "data/bootstrap/gouldian-finch-a/right.png",
+          "bytes": 124507,
+          "sha256": "314298ec3c51aa94151fb8765f1797fc7d04b8374c33ac455b09c40237c7d23f"
+        },
+        "model": {
+          "path": "data/bootstrap/gouldian-finch-a/model.raw.glb",
+          "bytes": 662528,
+          "sha256": "b8568697f807351811e19ea53bd4db714c42edfa39b2aae0da75a07d5b37ddf4"
+        },
+        "preview": {
+          "path": "data/bootstrap/gouldian-finch-a/preview.webp",
+          "bytes": 13826,
+          "sha256": "369ded8711bbe01c6a231de8311d63808904d2fd69d155b76cc06aa67694c970"
+        }
+      },
+      "provenance": {
+        "species": "Gouldian Finch",
+        "scientificName": "Erythrura gouldiae",
+        "prompt": "Full-body studio reference of an anatomically accurate adult Gouldian Finch, vivid purple chest, yellow belly, green back and black face. Calm upright perched posture, wings fully folded, both feet and toes visible and separated, centered front three-quarter view, soft even natural-history illustration lighting, plain pale gray seamless background, one bird only.",
+        "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+        "provider": "tripo",
+        "providerApiVersion": "v2/openapi",
+        "providerModelVersion": "P1-20260311",
+        "modelSeed": 17001,
+        "textureSeed": 27001,
+        "requestedFaceLimit": 6000,
+        "pbr": true,
+        "textureQuality": "standard",
+        "generatedAt": "2026-07-20T03:46:06.626Z",
+        "consumedCredits": 65,
+        "taskIds": {
+          "reference": "cc92361c-ec42-42bd-b86b-e2bcd3b443f8",
+          "multiview": "346a08bc-df35-462f-a84b-b951be3a44be",
+          "model": "7a323e16-d8b2-4989-ba3f-9751771beca4"
+        },
+        "files": {
+          "reference": {
+            "path": "data/bootstrap/gouldian-finch-a/reference.png",
+            "bytes": 94629,
+            "sha256": "aca7ee49354655918efab06bd092cbc6f86990bf3fb23f1a3cff53cae1c93e78"
+          },
+          "front": {
+            "path": "data/bootstrap/gouldian-finch-a/front.png",
+            "bytes": 107960,
+            "sha256": "67679703a34515473a5c2897870b65c8b69394269ac68a3aee052a678b4575f6"
+          },
+          "left": {
+            "path": "data/bootstrap/gouldian-finch-a/left.png",
+            "bytes": 140789,
+            "sha256": "977102875a3373a799d5714c5939120bfd1210c82d1d507a6d4dcb5e2508bb6c"
+          },
+          "back": {
+            "path": "data/bootstrap/gouldian-finch-a/back.png",
+            "bytes": 138815,
+            "sha256": "c6c109d9cf5297aa83414de400f8e2edf0c392ca2ea70a9a46e8d75ee43308d5"
+          },
+          "right": {
+            "path": "data/bootstrap/gouldian-finch-a/right.png",
+            "bytes": 124507,
+            "sha256": "314298ec3c51aa94151fb8765f1797fc7d04b8374c33ac455b09c40237c7d23f"
+          },
+          "model": {
+            "path": "data/bootstrap/gouldian-finch-a/model.raw.glb",
+            "bytes": 662528,
+            "sha256": "b8568697f807351811e19ea53bd4db714c42edfa39b2aae0da75a07d5b37ddf4"
+          },
+          "preview": {
+            "path": "data/bootstrap/gouldian-finch-a/preview.webp",
+            "bytes": 13826,
+            "sha256": "369ded8711bbe01c6a231de8311d63808904d2fd69d155b76cc06aa67694c970"
+          }
+        }
+      }
+    },
+    "gouldian-finch-b": {
+      "id": "gouldian-finch-b",
+      "status": "downloaded",
+      "tasks": {
+        "reference": {
+          "taskId": "e9c3fdb8-974d-49b6-9427-6739d0185bfd",
+          "type": "text_to_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 5,
+          "createTime": 1784519166
+        },
+        "multiview": {
+          "taskId": "c57d043e-b8a6-4027-ab9b-3d4ecfb9e2fb",
+          "type": "generate_multiview_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 10,
+          "createTime": 1784519174
+        },
+        "model": {
+          "taskId": "c2fd2cb1-079f-4b19-bdc9-a8a29de05d05",
+          "type": "multiview_to_model",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 50,
+          "createTime": 1784519200
+        }
+      },
+      "downloads": {
+        "reference": {
+          "path": "data/bootstrap/gouldian-finch-b/reference.png",
+          "bytes": 125448,
+          "sha256": "25c5cd5e394907c756bb970118f4a4975fcdd4682b6ea1e94dc0370bb041cfcf"
+        },
+        "front": {
+          "path": "data/bootstrap/gouldian-finch-b/front.png",
+          "bytes": 139492,
+          "sha256": "1ce20e53bb6f9b627c5b3adf84be97e7a3edd478f7bfdc1787915ae341fa1078"
+        },
+        "left": {
+          "path": "data/bootstrap/gouldian-finch-b/left.png",
+          "bytes": 189388,
+          "sha256": "ada61bbcfd60b6932e93a10520b00d460a9c0e4485a7e539efde59e5d16d8dbd"
+        },
+        "back": {
+          "path": "data/bootstrap/gouldian-finch-b/back.png",
+          "bytes": 164435,
+          "sha256": "f497c23bdd3556d1fbdd21e8d5c968ba48ccc33147d411f42f34e98f55c7b6e0"
+        },
+        "right": {
+          "path": "data/bootstrap/gouldian-finch-b/right.png",
+          "bytes": 161156,
+          "sha256": "0a906337d42985f0fd5434f1e1e8226b44e4ba7b490d84c8d2583f282800b7e2"
+        },
+        "model": {
+          "path": "data/bootstrap/gouldian-finch-b/model.raw.glb",
+          "bytes": 1322584,
+          "sha256": "4a9299b1b04ad8309f63822b9647eb341d8b094e073e5cce00a70661ed850dc0"
+        },
+        "preview": {
+          "path": "data/bootstrap/gouldian-finch-b/preview.webp",
+          "bytes": 24512,
+          "sha256": "8659510349a94f775518f6d9c17945357025fdb19816d9325bc62d137351fdc6"
+        }
+      },
+      "provenance": {
+        "species": "Gouldian Finch",
+        "scientificName": "Erythrura gouldiae",
+        "prompt": "Single adult Gouldian Finch as a clean photorealistic museum specimen reference, red face, violet breast, golden abdomen and emerald folded wings. Entire bird visible from beak through individual toes, compact calm perching pose without a perch, centered near-frontal three-quarter angle, diffuse studio light, neutral light gray background.",
+        "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+        "provider": "tripo",
+        "providerApiVersion": "v2/openapi",
+        "providerModelVersion": "P1-20260311",
+        "modelSeed": 17002,
+        "textureSeed": 27002,
+        "requestedFaceLimit": 7500,
+        "pbr": true,
+        "textureQuality": "standard",
+        "generatedAt": "2026-07-20T03:48:21.050Z",
+        "consumedCredits": 65,
+        "taskIds": {
+          "reference": "e9c3fdb8-974d-49b6-9427-6739d0185bfd",
+          "multiview": "c57d043e-b8a6-4027-ab9b-3d4ecfb9e2fb",
+          "model": "c2fd2cb1-079f-4b19-bdc9-a8a29de05d05"
+        },
+        "files": {
+          "reference": {
+            "path": "data/bootstrap/gouldian-finch-b/reference.png",
+            "bytes": 125448,
+            "sha256": "25c5cd5e394907c756bb970118f4a4975fcdd4682b6ea1e94dc0370bb041cfcf"
+          },
+          "front": {
+            "path": "data/bootstrap/gouldian-finch-b/front.png",
+            "bytes": 139492,
+            "sha256": "1ce20e53bb6f9b627c5b3adf84be97e7a3edd478f7bfdc1787915ae341fa1078"
+          },
+          "left": {
+            "path": "data/bootstrap/gouldian-finch-b/left.png",
+            "bytes": 189388,
+            "sha256": "ada61bbcfd60b6932e93a10520b00d460a9c0e4485a7e539efde59e5d16d8dbd"
+          },
+          "back": {
+            "path": "data/bootstrap/gouldian-finch-b/back.png",
+            "bytes": 164435,
+            "sha256": "f497c23bdd3556d1fbdd21e8d5c968ba48ccc33147d411f42f34e98f55c7b6e0"
+          },
+          "right": {
+            "path": "data/bootstrap/gouldian-finch-b/right.png",
+            "bytes": 161156,
+            "sha256": "0a906337d42985f0fd5434f1e1e8226b44e4ba7b490d84c8d2583f282800b7e2"
+          },
+          "model": {
+            "path": "data/bootstrap/gouldian-finch-b/model.raw.glb",
+            "bytes": 1322584,
+            "sha256": "4a9299b1b04ad8309f63822b9647eb341d8b094e073e5cce00a70661ed850dc0"
+          },
+          "preview": {
+            "path": "data/bootstrap/gouldian-finch-b/preview.webp",
+            "bytes": 24512,
+            "sha256": "8659510349a94f775518f6d9c17945357025fdb19816d9325bc62d137351fdc6"
+          }
+        }
+      }
+    },
+    "lilac-breasted-roller-a": {
+      "id": "lilac-breasted-roller-a",
+      "status": "downloaded",
+      "tasks": {
+        "reference": {
+          "taskId": "567c0039-e962-466e-b6b3-e544b6924a50",
+          "type": "text_to_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 5,
+          "createTime": 1784519301
+        },
+        "multiview": {
+          "taskId": "85e7288f-93a0-4991-be2b-9178447d7ad4",
+          "type": "generate_multiview_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 10,
+          "createTime": 1784519308
+        },
+        "model": {
+          "taskId": "ca6af837-8ed6-4288-a5a4-634e7d4e7533",
+          "type": "multiview_to_model",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 50,
+          "createTime": 1784519351
+        }
+      },
+      "downloads": {
+        "reference": {
+          "path": "data/bootstrap/lilac-breasted-roller-a/reference.png",
+          "bytes": 119018,
+          "sha256": "d6c0f7128fdc97d5455228040a409f8a33188f11a38b8f3ebe68964e4b5f6bb8"
+        },
+        "front": {
+          "path": "data/bootstrap/lilac-breasted-roller-a/front.png",
+          "bytes": 116291,
+          "sha256": "07945954622a0eecea8fb5762e6290e6878f067d40e6cddbdae688f5a07ebd9c"
+        },
+        "left": {
+          "path": "data/bootstrap/lilac-breasted-roller-a/left.png",
+          "bytes": 135142,
+          "sha256": "d4a58697945531ebd65c75a95c2261c7580ed70fa44b91df7e3ee52a3dd1d530"
+        },
+        "back": {
+          "path": "data/bootstrap/lilac-breasted-roller-a/back.png",
+          "bytes": 122545,
+          "sha256": "b86d08027b4ec10f704a35f911a5ed94c404ba133e66cc13226a95b5ec3caabe"
+        },
+        "right": {
+          "path": "data/bootstrap/lilac-breasted-roller-a/right.png",
+          "bytes": 119345,
+          "sha256": "283e6392d0f2da590128accda95c6b47811b58d4cbfd000efcb2e8ae315fb9b4"
+        },
+        "model": {
+          "path": "data/bootstrap/lilac-breasted-roller-a/model.raw.glb",
+          "bytes": 934892,
+          "sha256": "0bc7d3d90bd4b97df57000fc145b59594cde11a42e214318a55da9905bd2aa5d"
+        },
+        "preview": {
+          "path": "data/bootstrap/lilac-breasted-roller-a/preview.webp",
+          "bytes": 14240,
+          "sha256": "0c25b66420299b35c24610bb495c1c2ea9d2cb5a9da1ad70e42e63ef2c2c0ae9"
+        }
+      },
+      "provenance": {
+        "species": "Lilac-breasted Roller",
+        "scientificName": "Coracias caudatus",
+        "prompt": "Full-body studio reference of an anatomically accurate adult Lilac-breasted Roller, lilac breast, turquoise belly, blue folded wings, tan head and strong dark beak. Calm upright perched posture, long tail and both feet completely visible, centered front three-quarter view, soft even natural-history lighting, plain warm gray seamless background, exactly one bird.",
+        "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+        "provider": "tripo",
+        "providerApiVersion": "v2/openapi",
+        "providerModelVersion": "P1-20260311",
+        "modelSeed": 17011,
+        "textureSeed": 27011,
+        "requestedFaceLimit": 6500,
+        "pbr": true,
+        "textureQuality": "standard",
+        "generatedAt": "2026-07-20T03:50:41.370Z",
+        "consumedCredits": 65,
+        "taskIds": {
+          "reference": "567c0039-e962-466e-b6b3-e544b6924a50",
+          "multiview": "85e7288f-93a0-4991-be2b-9178447d7ad4",
+          "model": "ca6af837-8ed6-4288-a5a4-634e7d4e7533"
+        },
+        "files": {
+          "reference": {
+            "path": "data/bootstrap/lilac-breasted-roller-a/reference.png",
+            "bytes": 119018,
+            "sha256": "d6c0f7128fdc97d5455228040a409f8a33188f11a38b8f3ebe68964e4b5f6bb8"
+          },
+          "front": {
+            "path": "data/bootstrap/lilac-breasted-roller-a/front.png",
+            "bytes": 116291,
+            "sha256": "07945954622a0eecea8fb5762e6290e6878f067d40e6cddbdae688f5a07ebd9c"
+          },
+          "left": {
+            "path": "data/bootstrap/lilac-breasted-roller-a/left.png",
+            "bytes": 135142,
+            "sha256": "d4a58697945531ebd65c75a95c2261c7580ed70fa44b91df7e3ee52a3dd1d530"
+          },
+          "back": {
+            "path": "data/bootstrap/lilac-breasted-roller-a/back.png",
+            "bytes": 122545,
+            "sha256": "b86d08027b4ec10f704a35f911a5ed94c404ba133e66cc13226a95b5ec3caabe"
+          },
+          "right": {
+            "path": "data/bootstrap/lilac-breasted-roller-a/right.png",
+            "bytes": 119345,
+            "sha256": "283e6392d0f2da590128accda95c6b47811b58d4cbfd000efcb2e8ae315fb9b4"
+          },
+          "model": {
+            "path": "data/bootstrap/lilac-breasted-roller-a/model.raw.glb",
+            "bytes": 934892,
+            "sha256": "0bc7d3d90bd4b97df57000fc145b59594cde11a42e214318a55da9905bd2aa5d"
+          },
+          "preview": {
+            "path": "data/bootstrap/lilac-breasted-roller-a/preview.webp",
+            "bytes": 14240,
+            "sha256": "0c25b66420299b35c24610bb495c1c2ea9d2cb5a9da1ad70e42e63ef2c2c0ae9"
+          }
+        }
+      }
+    },
+    "lilac-breasted-roller-b": {
+      "id": "lilac-breasted-roller-b",
+      "status": "downloaded",
+      "tasks": {
+        "reference": {
+          "taskId": "5281ddcd-e0fb-452f-b836-fac6508f0057",
+          "type": "text_to_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 5,
+          "createTime": 1784519441
+        },
+        "multiview": {
+          "taskId": "e75bfdf0-072f-437a-a5ed-b574bec19707",
+          "type": "generate_multiview_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 10,
+          "createTime": 1784519449
+        },
+        "model": {
+          "taskId": "59895885-a6b3-4d81-93ee-c2895b7dc8fe",
+          "type": "multiview_to_model",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 50,
+          "createTime": 1784519479
+        }
+      },
+      "downloads": {
+        "reference": {
+          "path": "data/bootstrap/lilac-breasted-roller-b/reference.png",
+          "bytes": 80452,
+          "sha256": "9f762e4badf4cb64eef7c89e6de920acb58af5dc4201a3340e4d8b2bd4124771"
+        },
+        "front": {
+          "path": "data/bootstrap/lilac-breasted-roller-b/front.png",
+          "bytes": 104631,
+          "sha256": "9556fc28dbf8116f4e98db47cb3273dc5a297572eae90661520ee1ffb7d861f6"
+        },
+        "left": {
+          "path": "data/bootstrap/lilac-breasted-roller-b/left.png",
+          "bytes": 94548,
+          "sha256": "8c792fa02a2aecfb54ec4688544c61c6fb20ae32afa5395ff89b6074e5e2097e"
+        },
+        "back": {
+          "path": "data/bootstrap/lilac-breasted-roller-b/back.png",
+          "bytes": 97461,
+          "sha256": "e416839aa59c717eb529f46af9d464ce6a4c629d0c50aab183f952831af2f5bc"
+        },
+        "right": {
+          "path": "data/bootstrap/lilac-breasted-roller-b/right.png",
+          "bytes": 93384,
+          "sha256": "3ff75d1d0daf50bfe790c36ad3f25e852a594add0f879f089d7cd7e5eef4c355"
+        },
+        "model": {
+          "path": "data/bootstrap/lilac-breasted-roller-b/model.raw.glb",
+          "bytes": 1241068,
+          "sha256": "cb83118163c448c82afcafd2ecac1c96a444b4ba77941d07ee1d30dcb5076818"
+        },
+        "preview": {
+          "path": "data/bootstrap/lilac-breasted-roller-b/preview.webp",
+          "bytes": 19002,
+          "sha256": "14e1cddc4d9caf39622a24a98f250e8f1daaad77caae8524ed3cbf5f825ec3b4"
+        }
+      },
+      "provenance": {
+        "species": "Lilac-breasted Roller",
+        "scientificName": "Coracias caudatus",
+        "prompt": "Single Lilac-breasted Roller isolated as a high-quality museum reference, realistic proportions, lilac throat, cyan underside, deep blue wings folded tightly against the body, forked tail, clear beak, legs and separate toes. Whole bird centered in a poised standing-perch posture, front three-quarter angle, diffuse studio illumination, pale neutral background.",
+        "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+        "provider": "tripo",
+        "providerApiVersion": "v2/openapi",
+        "providerModelVersion": "P1-20260311",
+        "modelSeed": 17012,
+        "textureSeed": 27012,
+        "requestedFaceLimit": 7800,
+        "pbr": true,
+        "textureQuality": "standard",
+        "generatedAt": "2026-07-20T03:52:38.293Z",
+        "consumedCredits": 65,
+        "taskIds": {
+          "reference": "5281ddcd-e0fb-452f-b836-fac6508f0057",
+          "multiview": "e75bfdf0-072f-437a-a5ed-b574bec19707",
+          "model": "59895885-a6b3-4d81-93ee-c2895b7dc8fe"
+        },
+        "files": {
+          "reference": {
+            "path": "data/bootstrap/lilac-breasted-roller-b/reference.png",
+            "bytes": 80452,
+            "sha256": "9f762e4badf4cb64eef7c89e6de920acb58af5dc4201a3340e4d8b2bd4124771"
+          },
+          "front": {
+            "path": "data/bootstrap/lilac-breasted-roller-b/front.png",
+            "bytes": 104631,
+            "sha256": "9556fc28dbf8116f4e98db47cb3273dc5a297572eae90661520ee1ffb7d861f6"
+          },
+          "left": {
+            "path": "data/bootstrap/lilac-breasted-roller-b/left.png",
+            "bytes": 94548,
+            "sha256": "8c792fa02a2aecfb54ec4688544c61c6fb20ae32afa5395ff89b6074e5e2097e"
+          },
+          "back": {
+            "path": "data/bootstrap/lilac-breasted-roller-b/back.png",
+            "bytes": 97461,
+            "sha256": "e416839aa59c717eb529f46af9d464ce6a4c629d0c50aab183f952831af2f5bc"
+          },
+          "right": {
+            "path": "data/bootstrap/lilac-breasted-roller-b/right.png",
+            "bytes": 93384,
+            "sha256": "3ff75d1d0daf50bfe790c36ad3f25e852a594add0f879f089d7cd7e5eef4c355"
+          },
+          "model": {
+            "path": "data/bootstrap/lilac-breasted-roller-b/model.raw.glb",
+            "bytes": 1241068,
+            "sha256": "cb83118163c448c82afcafd2ecac1c96a444b4ba77941d07ee1d30dcb5076818"
+          },
+          "preview": {
+            "path": "data/bootstrap/lilac-breasted-roller-b/preview.webp",
+            "bytes": 19002,
+            "sha256": "14e1cddc4d9caf39622a24a98f250e8f1daaad77caae8524ed3cbf5f825ec3b4"
+          }
+        }
+      }
+    },
+    "keel-billed-toucan-a": {
+      "id": "keel-billed-toucan-a",
+      "status": "downloaded",
+      "tasks": {
+        "reference": {
+          "taskId": "6e6d1631-e599-450d-84ef-ff8f9ffe877d",
+          "type": "text_to_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 5,
+          "createTime": 1784519558
+        },
+        "multiview": {
+          "taskId": "e00ae580-c7c4-484c-8c25-3044168055b6",
+          "type": "generate_multiview_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 10,
+          "createTime": 1784519565
+        },
+        "model": {
+          "taskId": "81fbaf2f-6ce1-4288-9c52-ecbae5bc4b82",
+          "type": "multiview_to_model",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 50,
+          "createTime": 1784519593
+        }
+      },
+      "downloads": {
+        "reference": {
+          "path": "data/bootstrap/keel-billed-toucan-a/reference.png",
+          "bytes": 93357,
+          "sha256": "131f25ff63fcdc02711dde716f6e893adeb98938b6253a9416ad6ac7b4267bdc"
+        },
+        "front": {
+          "path": "data/bootstrap/keel-billed-toucan-a/front.png",
+          "bytes": 100303,
+          "sha256": "8b1e3231ab49bb705e074c239026f43dc366620277c9e945464a6d22684ff40b"
+        },
+        "left": {
+          "path": "data/bootstrap/keel-billed-toucan-a/left.png",
+          "bytes": 112162,
+          "sha256": "829c835b70782304de201154bd57f8b3e26c2b90c81f19f6ec07a28a7da81476"
+        },
+        "back": {
+          "path": "data/bootstrap/keel-billed-toucan-a/back.png",
+          "bytes": 95354,
+          "sha256": "7f30c784a5265c5bdff00f17cfee51862c59996c2ebd8329be63d78c12c8243e"
+        },
+        "right": {
+          "path": "data/bootstrap/keel-billed-toucan-a/right.png",
+          "bytes": 119528,
+          "sha256": "a096175dd7fa5c898c1f75979488fc9681dfcc4fd802b9173cf2cd50c3d71754"
+        },
+        "model": {
+          "path": "data/bootstrap/keel-billed-toucan-a/model.raw.glb",
+          "bytes": 742832,
+          "sha256": "a07edd86683d361011483e49150e99ccc7679f66f86cda5d672e5c22b660df9f"
+        },
+        "preview": {
+          "path": "data/bootstrap/keel-billed-toucan-a/preview.webp",
+          "bytes": 12414,
+          "sha256": "fc7a8dc4179398319ee2835a5dbca7145a4a5cf2b323cfca4585c7d84dbf87b7"
+        }
+      },
+      "provenance": {
+        "species": "Keel-billed Toucan",
+        "scientificName": "Ramphastos sulfuratus",
+        "prompt": "Full-body studio reference of an anatomically accurate adult Keel-billed Toucan, black plumage, bright yellow throat and large green orange red bill. Calm upright perched posture, wings folded, tail and both zygodactyl feet fully visible, centered front three-quarter view, soft even natural-history lighting, plain pale gray seamless background, one bird only.",
+        "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+        "provider": "tripo",
+        "providerApiVersion": "v2/openapi",
+        "providerModelVersion": "P1-20260311",
+        "modelSeed": 17021,
+        "textureSeed": 27021,
+        "requestedFaceLimit": 7000,
+        "pbr": true,
+        "textureQuality": "standard",
+        "generatedAt": "2026-07-20T03:55:19.321Z",
+        "consumedCredits": 65,
+        "taskIds": {
+          "reference": "6e6d1631-e599-450d-84ef-ff8f9ffe877d",
+          "multiview": "e00ae580-c7c4-484c-8c25-3044168055b6",
+          "model": "81fbaf2f-6ce1-4288-9c52-ecbae5bc4b82"
+        },
+        "files": {
+          "reference": {
+            "path": "data/bootstrap/keel-billed-toucan-a/reference.png",
+            "bytes": 93357,
+            "sha256": "131f25ff63fcdc02711dde716f6e893adeb98938b6253a9416ad6ac7b4267bdc"
+          },
+          "front": {
+            "path": "data/bootstrap/keel-billed-toucan-a/front.png",
+            "bytes": 100303,
+            "sha256": "8b1e3231ab49bb705e074c239026f43dc366620277c9e945464a6d22684ff40b"
+          },
+          "left": {
+            "path": "data/bootstrap/keel-billed-toucan-a/left.png",
+            "bytes": 112162,
+            "sha256": "829c835b70782304de201154bd57f8b3e26c2b90c81f19f6ec07a28a7da81476"
+          },
+          "back": {
+            "path": "data/bootstrap/keel-billed-toucan-a/back.png",
+            "bytes": 95354,
+            "sha256": "7f30c784a5265c5bdff00f17cfee51862c59996c2ebd8329be63d78c12c8243e"
+          },
+          "right": {
+            "path": "data/bootstrap/keel-billed-toucan-a/right.png",
+            "bytes": 119528,
+            "sha256": "a096175dd7fa5c898c1f75979488fc9681dfcc4fd802b9173cf2cd50c3d71754"
+          },
+          "model": {
+            "path": "data/bootstrap/keel-billed-toucan-a/model.raw.glb",
+            "bytes": 742832,
+            "sha256": "a07edd86683d361011483e49150e99ccc7679f66f86cda5d672e5c22b660df9f"
+          },
+          "preview": {
+            "path": "data/bootstrap/keel-billed-toucan-a/preview.webp",
+            "bytes": 12414,
+            "sha256": "fc7a8dc4179398319ee2835a5dbca7145a4a5cf2b323cfca4585c7d84dbf87b7"
+          }
+        }
+      }
+    },
+    "keel-billed-toucan-b": {
+      "id": "keel-billed-toucan-b",
+      "status": "downloaded",
+      "tasks": {
+        "reference": {
+          "taskId": "3b5e4bb4-fb51-4c1e-acc8-7402196c4848",
+          "type": "text_to_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 5,
+          "createTime": 1784519719
+        },
+        "multiview": {
+          "taskId": "b8fedacb-8260-4e82-9cd9-d1699951b1bf",
+          "type": "generate_multiview_image",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 10,
+          "createTime": 1784519726
+        },
+        "model": {
+          "taskId": "4e9f70a1-f853-4d29-bfea-7fd7b47d2489",
+          "type": "multiview_to_model",
+          "status": "success",
+          "progress": 100,
+          "consumedCredit": 50,
+          "createTime": 1784519759
+        }
+      },
+      "downloads": {
+        "reference": {
+          "path": "data/bootstrap/keel-billed-toucan-b/reference.png",
+          "bytes": 98022,
+          "sha256": "71ecf767c302f2e23715fbd88951fbbe81719dc254383e876434c011bbf5d725"
+        },
+        "front": {
+          "path": "data/bootstrap/keel-billed-toucan-b/front.png",
+          "bytes": 96122,
+          "sha256": "3418727c208e983e1170b598ae63747be500f2cd60885785e6ebfdd43e4bd173"
+        },
+        "left": {
+          "path": "data/bootstrap/keel-billed-toucan-b/left.png",
+          "bytes": 111104,
+          "sha256": "837698afec03b013bded42b105ab9eb9c85e775edb088718c3fd7ad57027f230"
+        },
+        "back": {
+          "path": "data/bootstrap/keel-billed-toucan-b/back.png",
+          "bytes": 107573,
+          "sha256": "ac157e078145b88010e93938d137fb871ee7460efd498c7dc5bd5a808a4a9aeb"
+        },
+        "right": {
+          "path": "data/bootstrap/keel-billed-toucan-b/right.png",
+          "bytes": 113516,
+          "sha256": "271468a5087ed92a7ceb3e2175a35c4fcc1b7b225d45654b050f846b6bec06ee"
+        },
+        "model": {
+          "path": "data/bootstrap/keel-billed-toucan-b/model.raw.glb",
+          "bytes": 802444,
+          "sha256": "9a4e22986171f8c41ea7de647cb486b3c989f50c563e7e3cb5c31828b0c2cdb0"
+        },
+        "preview": {
+          "path": "data/bootstrap/keel-billed-toucan-b/preview.webp",
+          "bytes": 9676,
+          "sha256": "ed74e264dfa58c1080a1b20030f99a241506e1da2af81b044fda19b9e30b7639"
+        }
+      },
+      "provenance": {
+        "species": "Keel-billed Toucan",
+        "scientificName": "Ramphastos sulfuratus",
+        "prompt": "Single adult Keel-billed Toucan isolated as a clean photorealistic museum specimen reference, realistic large rainbow bill, yellow bib, black body and red undertail. Entire bird visible including tail, legs and curled toes, relaxed upright perching pose with folded wings and no branch, centered nearly frontal three-quarter angle, diffuse studio light, neutral warm gray background.",
+        "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
+        "provider": "tripo",
+        "providerApiVersion": "v2/openapi",
+        "providerModelVersion": "P1-20260311",
+        "modelSeed": 17022,
+        "textureSeed": 27022,
+        "requestedFaceLimit": 8000,
+        "pbr": true,
+        "textureQuality": "standard",
+        "generatedAt": "2026-07-20T03:58:05.673Z",
+        "consumedCredits": 65,
+        "taskIds": {
+          "reference": "3b5e4bb4-fb51-4c1e-acc8-7402196c4848",
+          "multiview": "b8fedacb-8260-4e82-9cd9-d1699951b1bf",
+          "model": "4e9f70a1-f853-4d29-bfea-7fd7b47d2489"
+        },
+        "files": {
+          "reference": {
+            "path": "data/bootstrap/keel-billed-toucan-b/reference.png",
+            "bytes": 98022,
+            "sha256": "71ecf767c302f2e23715fbd88951fbbe81719dc254383e876434c011bbf5d725"
+          },
+          "front": {
+            "path": "data/bootstrap/keel-billed-toucan-b/front.png",
+            "bytes": 96122,
+            "sha256": "3418727c208e983e1170b598ae63747be500f2cd60885785e6ebfdd43e4bd173"
+          },
+          "left": {
+            "path": "data/bootstrap/keel-billed-toucan-b/left.png",
+            "bytes": 111104,
+            "sha256": "837698afec03b013bded42b105ab9eb9c85e775edb088718c3fd7ad57027f230"
+          },
+          "back": {
+            "path": "data/bootstrap/keel-billed-toucan-b/back.png",
+            "bytes": 107573,
+            "sha256": "ac157e078145b88010e93938d137fb871ee7460efd498c7dc5bd5a808a4a9aeb"
+          },
+          "right": {
+            "path": "data/bootstrap/keel-billed-toucan-b/right.png",
+            "bytes": 113516,
+            "sha256": "271468a5087ed92a7ceb3e2175a35c4fcc1b7b225d45654b050f846b6bec06ee"
+          },
+          "model": {
+            "path": "data/bootstrap/keel-billed-toucan-b/model.raw.glb",
+            "bytes": 802444,
+            "sha256": "9a4e22986171f8c41ea7de647cb486b3c989f50c563e7e3cb5c31828b0c2cdb0"
+          },
+          "preview": {
+            "path": "data/bootstrap/keel-billed-toucan-b/preview.webp",
+            "bytes": 9676,
+            "sha256": "ed74e264dfa58c1080a1b20030f99a241506e1da2af81b044fda19b9e30b7639"
+          }
+        }
+      }
+    }
+  },
+  "completedAt": "2026-07-20T04:00:00.000Z",
+  "totalConsumedCredits": 390,
+  "actualCredits": 390,
+  "actualCostUsdAtOneCentPerCredit": 3.9,
+  "decisions": {
+    "gouldian-finch-a": {
+      "decision": "rejected",
+      "reviewNote": "Technically valid, but the first color treatment is less anatomically faithful than candidate B."
+    },
+    "gouldian-finch-b": {
+      "decision": "accepted",
+      "reviewNote": "Selected for its clean folded wings, readable feet, balanced volume, and species-specific red, violet, gold, and green plumage."
+    },
+    "lilac-breasted-roller-a": {
+      "decision": "rejected",
+      "reviewNote": "The model is structurally valid, but the feet sit too high against the belly for a convincing perch silhouette."
+    },
+    "lilac-breasted-roller-b": {
+      "decision": "accepted",
+      "reviewNote": "Selected for its strong side silhouette, complete toes, long tail, folded wings, and coherent lilac-to-turquoise plumage."
+    },
+    "keel-billed-toucan-a": {
+      "decision": "accepted",
+      "reviewNote": "Selected for its clean upright stance, separated feet, compact folded wings, and especially readable keel-bill silhouette."
+    },
+    "keel-billed-toucan-b": {
+      "decision": "rejected",
+      "reviewNote": "The candidate passed structural checks, but its feet are tucked against the body and read less naturally than candidate A."
+    }
+  }
+}

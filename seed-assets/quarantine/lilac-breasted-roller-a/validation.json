@@ -1,0 +1,195 @@
+{
+  "technicalPassed": true,
+  "silhouettePassed": true,
+  "score": 0.8776,
+  "inspection": {
+    "version": "2.0",
+    "bytes": 934892,
+    "scenes": 1,
+    "nodes": 1,
+    "meshes": 1,
+    "primitives": 1,
+    "triangles": 6330,
+    "materials": 1,
+    "textures": 3,
+    "images": 3,
+    "animations": 0,
+    "skins": 0,
+    "externalUris": [],
+    "maxTextureDimension": 2048,
+    "bounds": {
+      "min": [
+        -0.2607421875,
+        -0.4990234375,
+        -0.1630859375
+      ],
+      "max": [
+        0.2607421875,
+        0.4990234375,
+        0.1630859375
+      ],
+      "size": [
+        0.521484375,
+        0.998046875,
+        0.326171875
+      ]
+    }
+  },
+  "silhouette": {
+    "passed": true,
+    "score": 0.5919652358865289,
+    "coverage": 0.1035614013671875,
+    "boundingBoxFill": 0.169921875,
+    "largestComponentRatio": 1,
+    "touchesEdge": false,
+    "gates": [
+      {
+        "name": "silhouette-coverage-min",
+        "passed": true,
+        "measured": 0.1036,
+        "limit": 0.06
+      },
+      {
+        "name": "silhouette-coverage-max",
+        "passed": true,
+        "measured": 0.1036,
+        "limit": 0.82
+      },
+      {
+        "name": "silhouette-bounds",
+        "passed": true,
+        "measured": 0.1699,
+        "limit": 0.12
+      },
+      {
+        "name": "silhouette-cohesion",
+        "passed": true,
+        "measured": 1,
+        "limit": 0.68
+      },
+      {
+        "name": "silhouette-not-cropped",
+        "passed": true,
+        "measured": false,
+        "limit": false
+      }
+    ]
+  },
+  "validator": {
+    "errors": 0,
+    "warnings": 1,
+    "infos": 0,
+    "truncated": false
+  },
+  "durationMs": 18,
+  "gates": [
+    {
+      "name": "model-bytes",
+      "passed": true,
+      "measured": 934892,
+      "limit": 33554432
+    },
+    {
+      "name": "triangle-count-min",
+      "passed": true,
+      "measured": 6330,
+      "limit": 1500
+    },
+    {
+      "name": "triangle-count-max",
+      "passed": true,
+      "measured": 6330,
+      "limit": 12000
+    },
+    {
+      "name": "material-count",
+      "passed": true,
+      "measured": 1,
+      "limit": 16
+    },
+    {
+      "name": "texture-count",
+      "passed": true,
+      "measured": 3,
+      "limit": 16
+    },
+    {
+      "name": "node-count",
+      "passed": true,
+      "measured": 1,
+      "limit": 256
+    },
+    {
+      "name": "mesh-count",
+      "passed": true,
+      "measured": 1,
+      "limit": 64
+    },
+    {
+      "name": "primitive-count",
+      "passed": true,
+      "measured": 1,
+      "limit": 128
+    },
+    {
+      "name": "self-contained-glb",
+      "passed": true,
+      "measured": 0,
+      "limit": 0
+    },
+    {
+      "name": "texture-dimension",
+      "passed": true,
+      "measured": 2048,
+      "limit": 4096
+    },
+    {
+      "name": "geometry-aspect-ratio",
+      "passed": true,
+      "measured": 3.06,
+      "limit": 20
+    },
+    {
+      "name": "khronos-validator",
+      "passed": true,
+      "measured": 0,
+      "limit": 0
+    },
+    {
+      "name": "silhouette-coverage-min",
+      "passed": true,
+      "measured": 0.1036,
+      "limit": 0.06
+    },
+    {
+      "name": "silhouette-coverage-max",
+      "passed": true,
+      "measured": 0.1036,
+      "limit": 0.82
+    },
+    {
+      "name": "silhouette-bounds",
+      "passed": true,
+      "measured": 0.1699,
+      "limit": 0.12
+    },
+    {
+      "name": "silhouette-cohesion",
+      "passed": true,
+      "measured": 1,
+      "limit": 0.68
+    },
+    {
+      "name": "silhouette-not-cropped",
+      "passed": true,
+      "measured": false,
+      "limit": false
+    },
+    {
+      "name": "validation-duration",
+      "passed": true,
+      "measured": 18,
+      "limit": 20000
+    }
+  ]
+}
