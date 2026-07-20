@@ -1,0 +1,12 @@
+{
+  "code": 0,
+  "data": {
+    "task_id": "fixture-failed-task",
+    "type": "multiview_to_model",
+    "status": "failed",
+    "progress": 74,
+    "consumed_credit": 0,
+    "error_code": "GENERATION_FAILED",
+    "error_msg": "Fixture provider failure."
+  }
+}

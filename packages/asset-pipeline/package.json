@@ -1,0 +1,25 @@
+{
+  "name": "@canopy/asset-pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/**/*.test.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@canopy/contracts": "*",
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "meshoptimizer": "^0.23.0",
+    "sharp": "^0.34.3"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5"
+  }
+}

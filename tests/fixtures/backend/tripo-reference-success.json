@@ -1,0 +1,13 @@
+{
+  "code": 0,
+  "data": {
+    "task_id": "fixture-reference-task",
+    "type": "generate_image",
+    "status": "success",
+    "progress": 100,
+    "consumed_credit": 5,
+    "output": {
+      "generated_image": "https://assets.tripo3d.ai/fixture/reference.png"
+    }
+  }
+}

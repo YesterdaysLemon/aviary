@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "data": {
+    "task_id": "fixture-model-task",
+    "type": "multiview_to_model",
+    "status": "success",
+    "progress": 100,
+    "consumed_credit": 50,
+    "output": {
+      "model": "https://assets.tripo3d.ai/fixture/model.glb",
+      "base_model": "https://assets.tripo3d.ai/fixture/base-model.glb",
+      "pbr_model": "https://assets.tripo3d.ai/fixture/model-pbr.glb",
+      "rendered_image": "https://assets.tripo3d.ai/fixture/preview.webp"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@canopy/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts",
+    "./generation": "./src/generation.ts"
+  }
+}

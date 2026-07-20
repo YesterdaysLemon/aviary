@@ -1,0 +1,18 @@
+{
+  "code": 0,
+  "data": {
+    "task_id": "fixture-multiview-task",
+    "type": "generate_multiview_image",
+    "status": "success",
+    "progress": 100,
+    "consumed_credit": 10,
+    "output": {
+      "generate_multiview_image": {
+        "front_view_url": "https://assets.tripo3d.ai/fixture/front.png",
+        "left_view_url": "https://assets.tripo3d.ai/fixture/left.png",
+        "back_view_url": "https://assets.tripo3d.ai/fixture/back.png",
+        "right_view_url": "https://assets.tripo3d.ai/fixture/right.png"
+      }
+    }
+  }
+}

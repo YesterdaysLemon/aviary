@@ -1,0 +1,74 @@
+{
+  "name": "@canopy/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Canopy Slice: a living 3D glasshouse aviary and durable AI bird pipeline.",
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "cross-env WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext dev",
+    "dev:web": "npm run dev",
+    "dev:api": "npm run dev --workspace @canopy/api",
+    "dev:worker": "npm run dev --workspace @canopy/worker",
+    "build": "npm run build:web && npm run build --workspaces --if-present",
+    "build:web": "cross-env WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext build",
+    "start": "cross-env WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node --test tests/**/*.test.mjs && npm run test --workspaces --if-present",
+    "test:integration": "node --env-file-if-exists=.env.local --import tsx --test apps/api/test/postgres.integration.test.ts",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "npm run db:generate --workspace @canopy/api",
+    "db:migrate": "npm run db:migrate --workspace @canopy/api",
+    "birds:prepare-seed": "tsx scripts/prepare-seed-assets.ts",
+    "birds:seed": "npm run build --workspace @canopy/worker && npm run seed:initial --workspace @canopy/worker -- --source=seed-assets/initial",
+    "ci": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.1",
+    "next": "16.2.10",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.45.1",
+    "@playwright/test": "1.61.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.184.1",
+    "@vitejs/plugin-react": "6.0.2",
+    "@vitejs/plugin-rsc": "0.5.26",
+    "cross-env": "^10.0.0",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.2.10",
+    "prettier": "^3.6.2",
+    "react-server-dom-webpack": "19.2.6",
+    "tsx": "^4.20.5",
+    "typescript": "5.9.3",
+    "vinext": "0.0.50",
+    "vite": "8.1.5",
+    "wrangler": "4.112.0"
+  },
+  "overrides": {
+    "@babel/core": "7.29.7",
+    "esbuild": "0.28.1",
+    "js-yaml": "4.3.0",
+    "postcss": "8.5.20",
+    "tsup": {
+      "esbuild": "0.28.1"
+    }
+  },
+  "type": "module"
+}

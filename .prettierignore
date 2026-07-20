@@ -1,0 +1,18 @@
+.git
+.next
+.vinext
+.wrangler
+node_modules
+dist
+apps/*/dist
+coverage
+playwright-report
+test-results
+data
+artifacts
+outputs
+work
+
+# Generated validator reports are retained byte-for-byte as provenance evidence.
+seed-assets/**/validation.json
+seed-assets/**/lod*.validation.json

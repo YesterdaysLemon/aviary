@@ -1,0 +1,13 @@
+{
+  "code": 0,
+  "data": {
+    "task_id": "fixture-expired-output-task",
+    "type": "multiview_to_model",
+    "status": "success",
+    "progress": 100,
+    "consumed_credit": 50,
+    "output": {
+      "pbr_model": "https://assets.tripo3d.ai/fixture/expired/model-pbr.glb"
+    }
+  }
+}
