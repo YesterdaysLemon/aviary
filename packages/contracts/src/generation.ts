@@ -1,4 +1,10 @@
-export const GENERATION_STAGES = ["reference", "multiview", "model"] as const;
+export const GENERATION_STAGES = [
+  "reference",
+  "multiview",
+  "model",
+  "rigcheck",
+  "rig",
+] as const;
 export type GenerationStage = (typeof GENERATION_STAGES)[number];
 
 export const PROVIDER_TASK_STATUSES = [
@@ -22,6 +28,9 @@ export const CANDIDATE_STATUSES = [
   "quarantined",
   "validating",
   "optimizing",
+  "rigcheck_pending",
+  "rigging_pending",
+  "rigged_validating",
   "approved",
   "published",
   "rejected",
@@ -65,9 +74,24 @@ export type ValidationGate = {
 export type CandidateInspection = {
   candidateId: string;
   status: CandidateStatus;
+  species: {
+    slug: string;
+    commonName: string;
+    personality: "calm" | "curious" | "lively";
+    displayScale: number;
+  };
   technicalPassed: boolean;
   silhouettePassed: boolean;
   gates: ValidationGate[];
+  rigging?: {
+    passed: boolean;
+    runtimeChannelsPassed: boolean;
+    jointNames: string[];
+    channels?: BirdRigChannels;
+    placement?: BirdRigPlacement;
+    curatorReviewRequired: boolean;
+    curatorReviewReasons: string[];
+  };
   rawAssets: Array<{
     role: string;
     sha256: string;
@@ -80,6 +104,9 @@ export type CandidateInspection = {
     sha256: string;
     bytes: number;
     triangles?: number;
+    filename: string;
+    mediaType: string;
+    url?: string;
   }>;
 };
 
@@ -95,6 +122,7 @@ export type BootstrapGenerationRequest = {
 
 export type RetryCandidateRequest = {
   fromStage?: GenerationStage | "validation";
+  confirmSpend: true;
 };
 
 export type RejectCandidateRequest = {
@@ -104,6 +132,9 @@ export type RejectCandidateRequest = {
 export type ApproveCandidateRequest = {
   note?: string;
   featured?: boolean;
+  rigPlacement?: BirdRigPlacement;
+  rigChannels?: BirdRigChannels;
+  confirmRigReview?: true;
 };
 
 export type CatalogRollbackRequest = {
@@ -155,11 +186,16 @@ export type InitialBirdSeedManifest = {
     seed: number;
     generatedAt: string;
     consumedCredits?: number;
+    rigging?: InitialBirdRiggingMetadata;
   };
   assets: {
     rawModel: string;
     preview: string;
     reference?: string;
+    riggedModel?: {
+      path: string;
+      sha256?: string;
+    };
     modelLods: Array<{
       level: 0 | 1 | 2;
       path: string;
@@ -167,4 +203,36 @@ export type InitialBirdSeedManifest = {
       sha256?: string;
     }>;
   };
+};
+
+export const BIRD_RIG_CAPABILITIES = ["perch", "hop", "flight"] as const;
+export type BirdRigCapability = (typeof BIRD_RIG_CAPABILITIES)[number];
+
+export type BirdRigChannels = {
+  head: string[];
+  spine: string[];
+  leftLimb: string[];
+  rightLimb: string[];
+};
+
+export type BirdRigPlacement = {
+  restYaw: number;
+  perchAnchor: number;
+  perchOffset: [number, number, number];
+  gripRadius: number;
+};
+
+export type InitialBirdRiggingMetadata = {
+  providerTaskId: string;
+  rigCheckTaskId: string;
+  modelVersion: string;
+  rigType: "avian";
+  skinCount: number;
+  boneCount: number;
+  capabilities: BirdRigCapability[];
+  restYaw: BirdRigPlacement["restYaw"];
+  perchAnchor: BirdRigPlacement["perchAnchor"];
+  perchOffset: BirdRigPlacement["perchOffset"];
+  gripRadius: BirdRigPlacement["gripRadius"];
+  channels: BirdRigChannels;
 };

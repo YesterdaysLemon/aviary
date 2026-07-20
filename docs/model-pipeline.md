@@ -31,8 +31,17 @@ The production Tripo adapter uses:
 2. Generated multiview images.
 3. P1 multiview-to-model with PBR textures and a 5,000–8,000-face target.
 
-The adapter implements a provider-neutral interface: create, inspect, cancel
-where supported, refresh output links, and report debited credits. Provider
+4. A free `animate_prerigcheck` only after both static candidates pass and the
+   finalizer selects the higher-scoring candidate.
+5. One 25-credit `animate_rig` request for that winner, explicitly using
+   `model_version=v2.5-20260210`, `rig_type=avian`, `spec=tripo`, and GLB
+   output.
+
+No retarget task is submitted. Motion is driven at runtime against the avian
+skeleton, which keeps animation behavior under application control.
+
+The adapter implements a provider-neutral interface: submit, inspect, refresh
+output links, and report debited credits. Provider
 task IDs and response metadata are persisted before polling continues.
 Temporary output links are refreshed and downloaded immediately; signed URLs
 are never logged or stored in public metadata.
@@ -50,9 +59,15 @@ stateDiagram-v2
     Downloading --> Quarantined
     Quarantined --> Validating
     Validating --> Optimizing
-    Optimizing --> SilhouetteReview
-    SilhouetteReview --> Published: all gates pass
-    SilhouetteReview --> NeedsReview: visual gate uncertain
+    Optimizing --> StaticApproved
+    StaticApproved --> Rejected: lower static score
+    StaticApproved --> RigCheckPending: selected winner
+    RigCheckPending --> RiggingPending: riggable; explicit avian type
+    RigCheckPending --> NeedsReview: not positively classified
+    RiggingPending --> RiggedValidating
+    RiggedValidating --> NeedsReview: machine gates pass; cache rig
+    RiggedValidating --> NeedsReview: rig output invalid
+    NeedsReview --> Published: curator pose/contact approval
     Validating --> Rejected: technical gate fails
     Optimizing --> Rejected: derivative fails
     ReferencePending --> Retryable: transient failure
@@ -64,8 +79,17 @@ stateDiagram-v2
 
 Every transition is compare-and-set in PostgreSQL. Paid-task submission is
 guarded by a unique idempotency key and a transactional credit reservation.
-Retries resume the earliest incomplete stage; they do not silently create a
-second paid task.
+Curator retries carry a persisted authorization UUID through every downstream
+stage. Each authorized stage gets one lineage-specific submission intent;
+ordinary worker/job retries reuse it and cannot silently create another paid
+task. A retry from `validation` reruns static validation and then creates a
+fresh free rig check and, when riggable, a fresh 25-credit avian rig.
+
+Each candidate reserves 90 credits before its first provider submission: 65
+for static generation plus 25 for the possible winning rig. The lower-ranked
+candidate releases its unused rig allowance. Both the zero-credit rig check and
+paid rig still use durable submission intents, so a crash cannot cause an
+untracked duplicate request.
 
 ## Untrusted-file boundary
 
@@ -101,14 +125,46 @@ Each output is streamed into the storage interface under its content digest.
 Only after the digest, byte count, triangle count, and validator report agree is
 the quarantine file eligible to become an accepted raw master.
 
+Optimization is deliberately complete before rigging. Tripo documents that
+mesh editing and remeshing strip skeleton, skin-weight, and animation binding
+data. The winning rigged GLB therefore receives structural, Khronos,
+silhouette, skin-weight, rest-geometry, uniquely named joint, and exact
+runtime-channel validation but no post-rig remesh. It is stored under the
+distinct public role `rigged_model`; publication rejects a non-seed candidate
+until that role and its avian validation report both exist. Because a
+structurally valid skin cannot prove beak direction, foot contact, semantic bone
+roles, or plausible deformation by itself, new weekly winners enter
+`review_required` after caching. When the provider uses opaque joint names, the
+curator assigns exact unique joints to head, spine, and optional limb channels
+in the live rig laboratory. A candidate-specific map is stored in its
+validation evidence without mutating the shared content-addressed GLB. The
+curator then previews the bind pose and small pose envelope before publishing.
+
+Three.js sanitizes reserved punctuation in glTF node names while loading. The
+runtime resolves persisted provider joint names through that same transform,
+and admission rejects any joint name that would collide after sanitization.
+This keeps the reviewed channel profile exact in both the source GLB and the
+browser skeleton.
+
+Fresh installations ingest the same evidence without provider calls. An
+initial manifest may pair `assets.riggedModel` with `generation.rigging`; the
+importer verifies its SHA-256, GLB validator result, skin count, joint count,
+and that every persisted channel name resolves uniquely in the inspected GLB
+before recording the public role and catalog motion capabilities. Older seed
+manifests without that optional pair remain valid. Migration 007 normalizes
+legacy hash-suffixed seed run keys, so upgrading enriches the existing
+publication and advances its catalog instead of duplicating a bird.
+
 ## Visual-silhouette gate
 
 Technical validity is necessary but not sufficient. The provider preview gate
 checks foreground occupancy, bounding-box fill, connected-component cohesion,
 and edge cropping. Retained reference and multiview images give the curator
-additional front/side/back evidence. A candidate auto-publishes only when every
-deterministic threshold passes. Rejected or review-required specimens remain
-available to a curator; failures never replace the current catalog.
+additional front/side/back evidence. Static candidates advance automatically
+only when every deterministic threshold passes. The selected rigged winner is
+cached but requires the explicit pose/contact review described above. Rejected
+or review-required specimens remain available to a curator; failures never
+replace the current catalog.
 
 ## Curator operations
 
@@ -123,5 +179,6 @@ bird creates history rather than deleting the hide event.
 - [Tripo text-to-image](https://platform.tripo3d.ai/docs/generate-image)
 - [Tripo generated multiview images](https://platform.tripo3d.ai/docs/generate-multiview-image)
 - [Tripo task lifecycle and temporary outputs](https://platform.tripo3d.ai/docs/task)
+- [Tripo rig check, v2.5 rigging, and retarget separation](https://platform.tripo3d.ai/docs/animation)
 - [Khronos glTF specification and tooling](https://www.khronos.org/gltf/)
 - [glTF Transform SDK and optimization functions](https://gltf-transform.dev/)

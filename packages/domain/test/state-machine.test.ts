@@ -16,6 +16,25 @@ test("candidate state machine accepts the normal pipeline", () => {
   assert.doesNotThrow(() => assertCandidateTransition("approved", "published"));
 });
 
+test("a selected static winner must pass through the avian rigging states", () => {
+  assert.doesNotThrow(() =>
+    assertCandidateTransition("approved", "rigcheck_pending"),
+  );
+  assert.doesNotThrow(() =>
+    assertCandidateTransition("rigcheck_pending", "rigging_pending"),
+  );
+  assert.doesNotThrow(() =>
+    assertCandidateTransition("rigging_pending", "rigged_validating"),
+  );
+  assert.doesNotThrow(() =>
+    assertCandidateTransition("rigged_validating", "approved"),
+  );
+  assert.throws(
+    () => assertCandidateTransition("rigcheck_pending", "published"),
+    /Invalid candidate state transition/,
+  );
+});
+
 test("candidate state machine rejects unsafe publication jumps", () => {
   assert.throws(
     () => assertCandidateTransition("queued", "published"),
@@ -30,6 +49,8 @@ test("curator retries can resume each durable pipeline stage", () => {
       "multiview_pending",
       "model_pending",
       "validating",
+      "rigcheck_pending",
+      "rigging_pending",
     ] as const) {
       assert.doesNotThrow(
         () => assertCandidateTransition(failed, retry),

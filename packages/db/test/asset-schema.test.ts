@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -106,5 +107,40 @@ test("over-estimate debits are recorded before a durable provider breaker opens"
   assert.doesNotMatch(
     settlement,
     /charged more than the reserved pipeline budget/,
+  );
+});
+
+test("avian rigging migration is additive and accounts for the three initial paid rigs", async () => {
+  const migration = await readFile(
+    new URL("../../../migrations/007_avian_rigging.sql", import.meta.url),
+    "utf8",
+  );
+  const source = await readFile(
+    new URL("../../../seed-assets/rigging-run.json", import.meta.url),
+  );
+  const sourceHash = createHash("sha256").update(source).digest("hex");
+
+  assert.match(migration, /ADD VALUE IF NOT EXISTS 'rigcheck'/);
+  assert.match(migration, /ADD VALUE IF NOT EXISTS 'rig'/);
+  assert.match(migration, /ADD VALUE IF NOT EXISTS 'rigged_validating'/);
+  assert.match(migration, /SET idempotency_key = 'seed:' \|\| ranked\.slug/);
+  assert.match(migration, /row_number\(\) OVER/);
+  assert.match(migration, /ranked\.preference = 1/);
+  assert.match(migration, /'initial-rigging:tripo:2026-07-20:v2\.5-20260210'/);
+  assert.match(migration, /\n\s*75,/);
+  assert.match(migration, /'taskCount', 3/);
+  assert.match(
+    migration,
+    /adjustment\.metadata IS DISTINCT FROM expected_metadata/,
+  );
+  assert.match(migration, /RAISE EXCEPTION/);
+  assert.match(migration, new RegExp(sourceHash));
+  const manifest = JSON.parse(source.toString("utf8"));
+  assert.equal(manifest.billing.consumedCredits, 75);
+  assert.equal(manifest.models.length, 3);
+  assert.ok(
+    manifest.models.every(
+      (model: { consumedCredits: number }) => model.consumedCredits === 25,
+    ),
   );
 });

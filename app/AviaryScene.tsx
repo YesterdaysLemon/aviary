@@ -14,12 +14,20 @@ import {
 } from "react";
 import * as THREE from "three";
 import { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import type { BirdPalette, BirdRecord } from "./birds";
+import {
+  MAX_SCENE_BIRDS,
+  assignBirdToSceneSlot,
+  type BirdPalette,
+  type BirdRecord,
+} from "./birds";
+import { LivingHabitat } from "./scene/LivingHabitat";
+import { RiggedBirdModel, type BirdRigReport } from "./scene/RiggedBirdModel";
 
 export type SceneQuality = "high" | "balanced" | "lite";
 
 type AviarySceneProps = {
   birds: readonly BirdRecord[];
+  focusedId: string | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
   resetKey: number;
@@ -30,9 +38,41 @@ type AviarySceneProps = {
 
 const OVERVIEW_POSITION = new THREE.Vector3(10.8, 7.6, 12.6);
 const OVERVIEW_TARGET = new THREE.Vector3(0, 3.15, 0);
+const ZERO_PERCH_OFFSET = [0, 0, 0] as const;
+
+function createSceneBirdWindow(
+  birds: readonly BirdRecord[],
+  selectedId: string | null,
+  focusedId: string | null,
+): BirdRecord[] {
+  const birdsById = new Map(birds.map((bird) => [bird.id, bird]));
+  const pinnedIds = [...new Set([selectedId, focusedId])]
+    .filter((id): id is string => Boolean(id))
+    .filter((id) => birdsById.has(id));
+  const pinnedSet = new Set(pinnedIds);
+  const window = birds.slice(0, MAX_SCENE_BIRDS);
+
+  for (const pinnedId of pinnedIds) {
+    if (window.some((bird) => bird.id === pinnedId)) continue;
+    const pinnedBird = birdsById.get(pinnedId);
+    if (!pinnedBird) continue;
+    if (window.length < MAX_SCENE_BIRDS) {
+      window.push(pinnedBird);
+      continue;
+    }
+    for (let index = window.length - 1; index >= 0; index -= 1) {
+      if (pinnedSet.has(window[index].id)) continue;
+      window[index] = pinnedBird;
+      break;
+    }
+  }
+
+  return window.map(assignBirdToSceneSlot);
+}
 
 export function AviaryScene({
   birds,
+  focusedId,
   selectedId,
   onSelect,
   resetKey,
@@ -40,24 +80,90 @@ export function AviaryScene({
   quality,
   onReady,
 }: AviarySceneProps) {
-  const [failedModels, setFailedModels] = useState<ReadonlySet<string>>(
+  const [failedModelUrls, setFailedModelUrls] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const selectedBird = birds.find((bird) => bird.id === selectedId) ?? null;
+  const [rigReports, setRigReports] = useState<
+    ReadonlyMap<string, BirdRigReport>
+  >(() => new Map());
+  const sceneBirds = useMemo(
+    () => createSceneBirdWindow(birds, selectedId, focusedId),
+    [birds, focusedId, selectedId],
+  );
+  const sceneBirdIds = useMemo(
+    () => sceneBirds.map((bird) => bird.id).join(","),
+    [sceneBirds],
+  );
+  const sceneSlotMap = useMemo(
+    () => sceneBirds.map((bird, index) => `${index}:${bird.id}`).join(","),
+    [sceneBirds],
+  );
+  const focusedSceneSlot = focusedId
+    ? sceneBirds.findIndex((bird) => bird.id === focusedId)
+    : -1;
+  const focusedBird =
+    focusedSceneSlot >= 0 ? sceneBirds[focusedSceneSlot] : null;
 
-  const handleModelError = (birdId: string) => {
-    setFailedModels((current) => {
-      if (current.has(birdId)) return current;
+  const handleModelError = (modelUrl: string) => {
+    setFailedModelUrls((current) => {
+      if (current.has(modelUrl)) return current;
       const next = new Set(current);
-      next.add(birdId);
+      next.add(modelUrl);
       return next;
     });
   };
+  const handleRigReady = useCallback((report: BirdRigReport) => {
+    setRigReports((current) => {
+      const previous = current.get(report.slug);
+      if (
+        previous &&
+        previous.skinCount === report.skinCount &&
+        previous.boneCount === report.boneCount &&
+        previous.headBones === report.headBones &&
+        previous.spineBones === report.spineBones &&
+        previous.leftLimbBones === report.leftLimbBones &&
+        previous.rightLimbBones === report.rightLimbBones &&
+        previous.profileComplete === report.profileComplete
+      ) {
+        return current;
+      }
+      const next = new Map(current);
+      next.set(report.slug, report);
+      return next;
+    });
+  }, []);
 
-  const fallbackCount =
-    birds.filter((bird) => !bird.modelUrl).length +
-    [...failedModels].filter((id) => birds.some((bird) => bird.id === id))
-      .length;
+  const fallbackCount = sceneBirds.filter((bird) => {
+    const sources = modelCandidates(bird, quality);
+    return (
+      sources.length === 0 ||
+      sources.every((source) => failedModelUrls.has(source))
+    );
+  }).length;
+  const catalogRiggedCount = birds.filter((bird) => bird.riggedModelUrl).length;
+  const activeRigReports =
+    quality === "lite"
+      ? []
+      : sceneBirds
+          .filter(
+            (bird) =>
+              bird.riggedModelUrl && !failedModelUrls.has(bird.riggedModelUrl),
+          )
+          .map((bird) => rigReports.get(bird.slug))
+          .filter((report): report is BirdRigReport => Boolean(report));
+  const activeRiggedCount = activeRigReports.length;
+  const profiledRiggedCount = activeRigReports.filter(
+    (report) => report.profileComplete,
+  ).length;
+  const rigChannelCount = activeRigReports.reduce(
+    (total, report) =>
+      total +
+      report.headBones +
+      report.spineBones +
+      report.leftLimbBones +
+      report.rightLimbBones,
+    0,
+  );
 
   return (
     <div
@@ -83,10 +189,19 @@ export function AviaryScene({
         onCreated={({ gl }) => {
           gl.domElement.dataset.testid = "aviary-webgl";
           gl.domElement.dataset.renderReady = "true";
-          gl.domElement.dataset.birdRoots = String(Math.min(5, birds.length));
+          gl.domElement.dataset.birdRoots = String(sceneBirds.length);
           gl.domElement.dataset.catalogBirds = String(birds.length);
+          gl.domElement.dataset.sceneBirds = sceneBirdIds;
+          gl.domElement.dataset.sceneSlots = sceneSlotMap;
+          gl.domElement.dataset.focusedSceneSlot = String(focusedSceneSlot);
           gl.domElement.dataset.fallbackBirds = String(fallbackCount);
+          gl.domElement.dataset.catalogRiggedBirds = String(catalogRiggedCount);
+          gl.domElement.dataset.riggedBirds = "0";
+          gl.domElement.dataset.rigProfiledBirds = "0";
+          gl.domElement.dataset.rigChannels = "0";
+          gl.domElement.dataset.animationSystem = "static-lod";
           gl.domElement.dataset.selectedBird = selectedId ?? "overview";
+          gl.domElement.dataset.cameraMode = focusedId ? "focus" : "overview";
           gl.domElement.dataset.quality = quality;
           gl.domElement.dataset.lodLevel =
             quality === "high" ? "0" : quality === "balanced" ? "1" : "2";
@@ -115,13 +230,22 @@ export function AviaryScene({
         />
         <CameraRig
           resetKey={resetKey}
-          selectedBird={selectedBird}
+          selectedBird={focusedBird}
           reducedMotion={reducedMotion}
         />
         <SceneProbe
-          birdCount={birds.length}
+          catalogBirdCount={birds.length}
           fallbackCount={fallbackCount}
+          focusedId={focusedId}
+          focusedSceneSlot={focusedSceneSlot}
+          catalogRiggedCount={catalogRiggedCount}
+          rigChannelCount={rigChannelCount}
+          rigProfiledCount={profiledRiggedCount}
+          riggedCount={activeRiggedCount}
           quality={quality}
+          sceneBirdCount={sceneBirds.length}
+          sceneBirdIds={sceneBirdIds}
+          sceneSlotMap={sceneSlotMap}
           selectedId={selectedId}
         />
         <hemisphereLight
@@ -151,11 +275,16 @@ export function AviaryScene({
         />
         <Suspense fallback={<LoadingPerch />}>
           <Glasshouse quality={quality} />
-          <CanopyGarden quality={quality} reducedMotion={reducedMotion} />
+          <LivingHabitat
+            birds={sceneBirds}
+            quality={quality}
+            reducedMotion={reducedMotion}
+          />
           <BirdCollection
-            birds={birds}
-            failedModels={failedModels}
+            birds={sceneBirds}
+            failedModelUrls={failedModelUrls}
             onModelError={handleModelError}
+            onRigReady={handleRigReady}
             onSelect={onSelect}
             quality={quality}
             reducedMotion={reducedMotion}
@@ -182,28 +311,70 @@ export function AviaryScene({
 }
 
 function SceneProbe({
-  birdCount,
+  catalogBirdCount,
+  catalogRiggedCount,
   fallbackCount,
+  focusedId,
+  focusedSceneSlot,
+  rigChannelCount,
+  rigProfiledCount,
+  riggedCount,
   quality,
+  sceneBirdCount,
+  sceneBirdIds,
+  sceneSlotMap,
   selectedId,
 }: {
-  birdCount: number;
+  catalogBirdCount: number;
+  catalogRiggedCount: number;
   fallbackCount: number;
+  focusedId: string | null;
+  focusedSceneSlot: number;
+  rigChannelCount: number;
+  rigProfiledCount: number;
+  riggedCount: number;
   quality: SceneQuality;
+  sceneBirdCount: number;
+  sceneBirdIds: string;
+  sceneSlotMap: string;
   selectedId: string | null;
 }) {
   useEffect(() => {
     const canvas = aviaryCanvasElement();
     if (!canvas) return;
-    canvas.dataset.birdRoots = String(Math.min(5, birdCount));
-    canvas.dataset.catalogBirds = String(birdCount);
+    canvas.dataset.birdRoots = String(sceneBirdCount);
+    canvas.dataset.catalogBirds = String(catalogBirdCount);
+    canvas.dataset.sceneBirds = sceneBirdIds;
+    canvas.dataset.sceneSlots = sceneSlotMap;
+    canvas.dataset.focusedSceneSlot = String(focusedSceneSlot);
+    canvas.dataset.catalogRiggedBirds = String(catalogRiggedCount);
     canvas.dataset.fallbackBirds = String(fallbackCount);
+    canvas.dataset.riggedBirds = String(riggedCount);
+    canvas.dataset.rigProfiledBirds = String(rigProfiledCount);
+    canvas.dataset.rigChannels = String(rigChannelCount);
+    canvas.dataset.animationSystem =
+      riggedCount > 0 ? "avian-skeletal-v1" : "static-lod";
     canvas.dataset.selectedBird = selectedId ?? "overview";
+    canvas.dataset.cameraMode = focusedId ? "focus" : "overview";
     canvas.dataset.quality = quality;
     canvas.dataset.lodLevel =
       quality === "high" ? "0" : quality === "balanced" ? "1" : "2";
     canvas.dataset.touchControls = "orbit-dolly";
-  }, [birdCount, fallbackCount, quality, selectedId]);
+  }, [
+    catalogBirdCount,
+    catalogRiggedCount,
+    fallbackCount,
+    focusedId,
+    focusedSceneSlot,
+    quality,
+    rigChannelCount,
+    rigProfiledCount,
+    riggedCount,
+    sceneBirdCount,
+    sceneBirdIds,
+    sceneSlotMap,
+    selectedId,
+  ]);
   return null;
 }
 
@@ -217,7 +388,7 @@ function CameraRig({
   reducedMotion: boolean;
 }) {
   const controls = useRef<OrbitControlsImpl | null>(null);
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   const desiredPosition = useRef(OVERVIEW_POSITION.clone());
   const desiredTarget = useRef(OVERVIEW_TARGET.clone());
   const isTransitioning = useRef(true);
@@ -229,6 +400,10 @@ function CameraRig({
       .map((value) => value.toFixed(3))
       .join(",");
   }, [camera]);
+  const redraw = useCallback(() => {
+    publishCameraPosition();
+    invalidate();
+  }, [invalidate, publishCameraPosition]);
 
   useEffect(() => {
     publishCameraPosition();
@@ -258,8 +433,8 @@ function CameraRig({
       isTransitioning.current = false;
     };
     activeControls.addEventListener("start", stopTransition);
-    activeControls.addEventListener("change", publishCameraPosition);
-    activeControls.addEventListener("end", publishCameraPosition);
+    activeControls.addEventListener("change", redraw);
+    activeControls.addEventListener("end", redraw);
     canvas.style.setProperty("touch-action", "none", "important");
     controls.current = activeControls;
     activeControls.update();
@@ -268,22 +443,30 @@ function CameraRig({
       activeControls.dispose();
       if (controls.current === activeControls) controls.current = null;
     };
-  }, [camera, gl, publishCameraPosition]);
+  }, [camera, gl, redraw]);
 
   useEffect(() => {
     if (controls.current) {
       controls.current.enableDamping = !reducedMotion;
+      invalidate();
     }
-  }, [reducedMotion]);
+  }, [invalidate, reducedMotion]);
 
   useEffect(() => {
     desiredPosition.current.copy(OVERVIEW_POSITION);
     desiredTarget.current.copy(OVERVIEW_TARGET);
     isTransitioning.current = true;
-  }, [resetKey]);
+    invalidate();
+  }, [invalidate, resetKey]);
 
   useEffect(() => {
-    if (!selectedBird) return;
+    if (!selectedBird) {
+      desiredPosition.current.copy(OVERVIEW_POSITION);
+      desiredTarget.current.copy(OVERVIEW_TARGET);
+      isTransitioning.current = true;
+      invalidate();
+      return;
+    }
     const [x, y, z] =
       selectedBird.motion === "flight"
         ? ([0, 4.5, -0.25] as const)
@@ -297,7 +480,8 @@ function CameraRig({
       z + Math.sin(angle) * radius,
     );
     isTransitioning.current = true;
-  }, [selectedBird]);
+    invalidate();
+  }, [invalidate, selectedBird]);
 
   useEffect(() => {
     const offset = new THREE.Vector3();
@@ -337,10 +521,11 @@ function CameraRig({
       offset.setFromSpherical(spherical);
       camera.position.copy(controls.current.target).add(offset);
       controls.current.update();
+      invalidate();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [camera]);
+  }, [camera, invalidate]);
 
   useFrame((_, delta) => {
     if (!isTransitioning.current || !controls.current) return;
@@ -358,6 +543,10 @@ function CameraRig({
       controls.current.target.copy(desiredTarget.current);
       controls.current.update();
       isTransitioning.current = false;
+    } else {
+      // Demand rendering needs one explicit request per eased transition
+      // frame. Continuous mode ignores the extra request.
+      invalidate();
     }
   });
 
@@ -542,188 +731,17 @@ function Beam({
   );
 }
 
-function CanopyGarden({
-  quality,
-  reducedMotion,
-}: {
-  quality: SceneQuality;
-  reducedMotion: boolean;
-}) {
-  return (
-    <group name="canopy-garden">
-      <Tree reducedMotion={reducedMotion} />
-      <Branch
-        end={[4.45, 4.72, -1.62]}
-        radius={0.22}
-        start={[0.5, 3.7, -0.25]}
-      />
-      <Branch
-        end={[-4.8, 3.35, 1.12]}
-        radius={0.2}
-        start={[-0.25, 2.55, 0.28]}
-      />
-      <Branch
-        end={[2.75, 2.12, 3.18]}
-        radius={0.16}
-        start={[-0.55, 1.68, 1.25]}
-      />
-      <PlantCluster position={[-6.2, 0, -2.5]} seed={0.4} />
-      <PlantCluster position={[5.8, 0, -3]} seed={1.6} />
-      <PlantCluster position={[-5.3, 0, 4.25]} seed={2.7} />
-      {quality !== "lite" ? (
-        <>
-          <PlantCluster position={[5.45, 0, 4.1]} seed={4.2} />
-          <PlantCluster position={[0.6, 0, -6.15]} seed={5.3} />
-        </>
-      ) : null}
-      <mesh castShadow position={[-2.4, 0.32, -4.7]}>
-        <dodecahedronGeometry args={[0.5, 0]} />
-        <meshStandardMaterial color="#65715e" roughness={1} />
-      </mesh>
-      <mesh castShadow position={[3.3, 0.22, 4.9]}>
-        <dodecahedronGeometry args={[0.38, 0]} />
-        <meshStandardMaterial color="#7c806a" roughness={1} />
-      </mesh>
-    </group>
-  );
-}
-
-function Tree({ reducedMotion }: { reducedMotion: boolean }) {
-  const crown = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (!crown.current || reducedMotion) return;
-    crown.current.rotation.z = Math.sin(clock.elapsedTime * 0.25) * 0.012;
-  });
-
-  return (
-    <group position={[-0.75, 0, -0.7]}>
-      <Branch end={[0.35, 6.55, 0.15]} radius={0.5} start={[-0.25, 0, 0]} />
-      <Branch end={[-3.2, 5.7, -1.5]} radius={0.28} start={[0.05, 3.2, 0.04]} />
-      <Branch
-        end={[3.35, 6.05, -1.1]}
-        radius={0.27}
-        start={[0.12, 3.8, 0.06]}
-      />
-      <Branch end={[1.3, 7.25, 2.8]} radius={0.22} start={[0.3, 4.65, 0.1]} />
-      <group ref={crown}>
-        <LeafCloud position={[-3.15, 5.85, -1.5]} scale={1.25} />
-        <LeafCloud position={[3.25, 6.2, -1.08]} scale={1.2} />
-        <LeafCloud position={[1.25, 7.35, 2.65]} scale={1.05} />
-        <LeafCloud position={[-0.25, 7.45, -0.3]} scale={1.2} />
-      </group>
-    </group>
-  );
-}
-
-function Branch({
-  start,
-  end,
-  radius,
-}: {
-  start: readonly [number, number, number];
-  end: readonly [number, number, number];
-  radius: number;
-}) {
-  return (
-    <Beam
-      color="#65513d"
-      end={new THREE.Vector3(...end)}
-      radius={radius}
-      start={new THREE.Vector3(...start)}
-    />
-  );
-}
-
-function LeafCloud({
-  position,
-  scale,
-}: {
-  position: readonly [number, number, number];
-  scale: number;
-}) {
-  const leaves = useMemo(
-    () =>
-      Array.from({ length: 13 }, (_, index) => {
-        const angle = index * 2.39996;
-        const radius = 0.32 + (index % 4) * 0.16;
-        return {
-          color:
-            index % 3 === 0
-              ? "#526f3b"
-              : index % 3 === 1
-                ? "#648047"
-                : "#3e613c",
-          position: [
-            Math.cos(angle) * radius,
-            ((index % 5) - 2) * 0.19,
-            Math.sin(angle) * radius,
-          ] as const,
-          rotation: [index * 0.21, angle, 0.35] as const,
-          size: 0.72 + (index % 3) * 0.14,
-        };
-      }),
-    [],
-  );
-  return (
-    <group position={position} scale={scale}>
-      {leaves.map((leaf, index) => (
-        <mesh
-          castShadow
-          key={index}
-          position={leaf.position}
-          rotation={leaf.rotation}
-          scale={[leaf.size * 1.2, leaf.size * 0.34, leaf.size * 0.64]}
-        >
-          <sphereGeometry args={[0.46, 8, 6]} />
-          <meshStandardMaterial color={leaf.color} roughness={0.92} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function PlantCluster({
-  position,
-  seed,
-}: {
-  position: readonly [number, number, number];
-  seed: number;
-}) {
-  const fronds = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, index) => {
-        const angle = (index / 7) * Math.PI * 2 + seed;
-        return {
-          angle,
-          height: 1.2 + ((index * 7 + Math.round(seed * 10)) % 5) * 0.18,
-        };
-      }),
-    [seed],
-  );
-  return (
-    <group position={position}>
-      {fronds.map((frond, index) => (
-        <group key={index} rotation={[0, frond.angle, 0.18]}>
-          <mesh
-            castShadow
-            position={[
-              Math.cos(frond.angle) * 0.34,
-              frond.height * 0.5,
-              Math.sin(frond.angle) * 0.34,
-            ]}
-            rotation={[0, 0, Math.sin(frond.angle) * 0.34]}
-            scale={[0.17, frond.height, 0.44]}
-          >
-            <sphereGeometry args={[0.5, 8, 5]} />
-            <meshStandardMaterial
-              color={index % 2 ? "#597349" : "#718753"}
-              roughness={0.9}
-            />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
+function modelCandidates(bird: BirdRecord, quality: SceneQuality): string[] {
+  const staticModel =
+    quality === "high"
+      ? (bird.modelLods?.[0] ?? bird.modelUrl)
+      : quality === "balanced"
+        ? (bird.modelLods?.[1] ?? bird.modelUrl)
+        : (bird.modelLods?.[2] ?? bird.modelUrl);
+  return [
+    ...(quality !== "lite" && bird.riggedModelUrl ? [bird.riggedModelUrl] : []),
+    ...(staticModel ? [staticModel] : []),
+  ].filter((source, index, sources) => sources.indexOf(source) === index);
 }
 
 function BirdCollection({
@@ -731,27 +749,30 @@ function BirdCollection({
   selectedId,
   onSelect,
   reducedMotion,
-  failedModels,
+  failedModelUrls,
   onModelError,
+  onRigReady,
   quality,
 }: {
   birds: readonly BirdRecord[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   reducedMotion: boolean;
-  failedModels: ReadonlySet<string>;
-  onModelError: (id: string) => void;
+  failedModelUrls: ReadonlySet<string>;
+  onModelError: (modelUrl: string) => void;
+  onRigReady: (report: BirdRigReport) => void;
   quality: SceneQuality;
 }) {
   return (
     <group name="bird-collection">
-      {birds.slice(0, 5).map((bird, index) => (
+      {birds.map((bird, index) => (
         <BirdActor
           bird={bird}
+          failedModelUrls={failedModelUrls}
           index={index}
           key={bird.id}
-          modelFailed={failedModels.has(bird.id)}
           onModelError={onModelError}
+          onRigReady={onRigReady}
           onSelect={onSelect}
           quality={quality}
           reducedMotion={reducedMotion}
@@ -768,8 +789,9 @@ function BirdActor({
   selected,
   onSelect,
   reducedMotion,
-  modelFailed,
+  failedModelUrls,
   onModelError,
+  onRigReady,
   quality,
 }: {
   bird: BirdRecord;
@@ -777,8 +799,9 @@ function BirdActor({
   selected: boolean;
   onSelect: (id: string) => void;
   reducedMotion: boolean;
-  modelFailed: boolean;
-  onModelError: (id: string) => void;
+  failedModelUrls: ReadonlySet<string>;
+  onModelError: (modelUrl: string) => void;
+  onRigReady: (report: BirdRigReport) => void;
   quality: SceneQuality;
 }) {
   const root = useRef<THREE.Group>(null);
@@ -803,12 +826,13 @@ function BirdActor({
   );
   const point = useRef(new THREE.Vector3());
   const tangent = useRef(new THREE.Vector3());
-  const activeModelUrl =
-    quality === "high"
-      ? (bird.modelLods?.[0] ?? bird.modelUrl)
-      : quality === "balanced"
-        ? (bird.modelLods?.[1] ?? bird.modelUrl)
-        : (bird.modelLods?.[2] ?? bird.modelUrl);
+  const activeModelUrl = modelCandidates(bird, quality).find(
+    (source) => !failedModelUrls.has(source),
+  );
+  const usesSkeletalRig =
+    Boolean(bird.riggedModelUrl) &&
+    activeModelUrl === bird.riggedModelUrl &&
+    quality !== "lite";
 
   useFrame(({ clock }, rawDelta) => {
     if (!root.current || !model.current) return;
@@ -848,7 +872,7 @@ function BirdActor({
     }
     const breath = reducedMotion
       ? 1
-      : 1 + Math.sin(time * 2.05 + phase) * 0.018;
+      : 1 + Math.sin(time * 2.05 + phase) * (usesSkeletalRig ? 0.004 : 0.018);
     model.current.scale.setScalar(bird.scale * breath);
     const attentiveTurn =
       bird.personality === "curious"
@@ -858,10 +882,12 @@ function BirdActor({
           : 0.032;
     model.current.rotation.y = reducedMotion
       ? 0
-      : Math.sin(time * 0.68 + phase) * attentiveTurn;
+      : Math.sin(time * 0.68 + phase) *
+        attentiveTurn *
+        (usesSkeletalRig ? 0.2 : 1);
     model.current.rotation.x = reducedMotion
       ? 0
-      : Math.sin(time * 0.43 + phase * 0.7) * 0.012;
+      : Math.sin(time * 0.43 + phase * 0.7) * (usesSkeletalRig ? 0.004 : 0.012);
   });
 
   return (
@@ -881,7 +907,7 @@ function BirdActor({
       }}
     >
       <group ref={model}>
-        {activeModelUrl && !modelFailed ? (
+        {activeModelUrl ? (
           <ModelBoundary
             fallback={
               <ProceduralBird
@@ -890,7 +916,7 @@ function BirdActor({
                 reducedMotion={reducedMotion}
               />
             }
-            onError={() => onModelError(bird.id)}
+            onError={() => onModelError(activeModelUrl)}
             resetKey={activeModelUrl}
           >
             <Suspense
@@ -904,8 +930,13 @@ function BirdActor({
               }
             >
               <GeneratedBirdModel
+                bird={bird}
                 flight={bird.motion === "flight"}
+                phase={phase}
                 modelUrl={activeModelUrl}
+                onRigReady={onRigReady}
+                reducedMotion={reducedMotion}
+                rigged={usesSkeletalRig}
               />
             </Suspense>
           </ModelBoundary>
@@ -936,29 +967,87 @@ function BirdActor({
 }
 
 function GeneratedBirdModel({
+  bird,
   modelUrl,
   flight,
+  phase,
+  onRigReady,
+  reducedMotion,
+  rigged,
+}: {
+  bird: BirdRecord;
+  modelUrl: string;
+  flight: boolean;
+  phase: number;
+  onRigReady: (report: BirdRigReport) => void;
+  reducedMotion: boolean;
+  rigged: boolean;
+}) {
+  return rigged ? (
+    <RiggedBirdModel
+      channelMap={bird.rigProfile?.channels}
+      flight={flight}
+      modelUrl={modelUrl}
+      motion={bird.motion}
+      onRigReady={onRigReady}
+      personality={bird.personality}
+      phase={phase}
+      perchAnchor={bird.rigProfile?.perchAnchor ?? 0.03}
+      perchOffset={bird.rigProfile?.perchOffset ?? ZERO_PERCH_OFFSET}
+      reducedMotion={reducedMotion}
+      restYaw={bird.rigProfile?.restYaw ?? -Math.PI / 2}
+      slug={bird.slug}
+    />
+  ) : (
+    <StaticBirdModel
+      flight={flight}
+      modelUrl={modelUrl}
+      perchAnchor={bird.rigProfile?.perchAnchor ?? 0}
+      perchOffset={bird.rigProfile?.perchOffset ?? ZERO_PERCH_OFFSET}
+      restYaw={bird.rigProfile?.restYaw ?? -Math.PI / 2}
+    />
+  );
+}
+
+function StaticBirdModel({
+  modelUrl,
+  flight,
+  restYaw,
+  perchAnchor,
+  perchOffset,
 }: {
   modelUrl: string;
   flight: boolean;
+  restYaw: number;
+  perchAnchor: number;
+  perchOffset: readonly [number, number, number];
 }) {
   const gltf = useGLTF(modelUrl);
   const scene = useMemo(() => {
     const clone = gltf.scene.clone(true);
-    const box = new THREE.Box3().setFromObject(clone);
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(clone, true);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
     box.getCenter(center);
     const maxAxis = Math.max(size.x, size.y, size.z, 0.001);
     const scale = 1.35 / maxAxis;
+    const contactY =
+      box.min.y + size.y * THREE.MathUtils.clamp(perchAnchor, -0.5, 1);
     clone.scale.setScalar(scale);
-    clone.position.set(
-      -center.x * scale,
-      flight ? -center.y * scale : -box.min.y * scale,
-      -center.z * scale,
-    );
-    clone.rotation.y = -Math.PI / 2;
+    const basis = new THREE.Vector3(
+      center.x,
+      flight ? center.y : contactY,
+      center.z,
+    )
+      .multiplyScalar(scale)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), restYaw);
+    clone.position
+      .copy(basis)
+      .multiplyScalar(-1)
+      .add(new THREE.Vector3(...perchOffset));
+    clone.rotation.y = restYaw;
     clone.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.castShadow = true;
@@ -966,7 +1055,7 @@ function GeneratedBirdModel({
       }
     });
     return clone;
-  }, [flight, gltf.scene]);
+  }, [flight, gltf.scene, perchAnchor, perchOffset, restYaw]);
   return <primitive object={scene} />;
 }
 

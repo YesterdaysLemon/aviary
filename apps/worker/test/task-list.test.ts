@@ -9,7 +9,9 @@ test("worker exposes every durable pipeline task referenced by cron and the API"
     "finalize_generation_run",
     "generate_reference",
     "poll_provider_task",
+    "rig_selected_candidate",
     "validate_candidate",
+    "validate_rigged_candidate",
     "weekly_generation",
   ]);
 });

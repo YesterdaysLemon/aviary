@@ -35,6 +35,7 @@ export type BirdCatalogItem = {
   assets: {
     model: CatalogAsset;
     lods: CatalogLodAsset[];
+    riggedModel?: CatalogAsset;
     preview?: CatalogAsset;
     reference?: CatalogAsset;
   };
@@ -42,6 +43,21 @@ export type BirdCatalogItem = {
     perchId?: string;
     personality: "calm" | "curious" | "lively";
     scale: number;
+    capabilities?: BirdRigCapability[];
+    rig?: {
+      provider: string;
+      version: string;
+      type: "avian";
+      skinCount: number;
+      boneCount: number;
+      restYaw: number;
+      perchAnchor: number;
+      perchOffset: [number, number, number];
+      gripRadius: number;
+      channels: BirdRigChannels;
+      providerTaskId?: InitialBirdRiggingMetadata["providerTaskId"];
+      rigCheckTaskId?: InitialBirdRiggingMetadata["rigCheckTaskId"];
+    };
   };
 };
 
@@ -58,3 +74,8 @@ export type ApiErrorResponse = {
     requestId: string;
   };
 };
+import type {
+  BirdRigCapability,
+  BirdRigChannels,
+  InitialBirdRiggingMetadata,
+} from "./generation.js";

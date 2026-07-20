@@ -23,6 +23,12 @@ The initial seed command validates `seed-assets/bootstrap-run.json` and imports
 its 390-credit Tripo debit once into `canopy.credit_adjustments`, timestamped
 2026-07-20 rather than the date the import happens.
 
+Migration 007 records the initial three paid avian rig tasks as a separate
+immutable 75-credit July 2026 adjustment. Its reviewed source identity is
+`seed-assets/rigging-run.json`. Future candidates reserve 90
+credits each (65 for static generation and 25 for a possible winning rig), so
+the authoritative gate includes the rig before any provider request is made.
+
 The curated species queue is migration-owned and self-contained. Migration 006
 extends the original 12 rows to 60 ranked entries and creates durable operator
 alerts. Replenish an exhausted queue with a new additive migration; never edit

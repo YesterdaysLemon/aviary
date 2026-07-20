@@ -2,6 +2,12 @@ export type BirdPersonality = "calm" | "curious" | "lively";
 export type BirdMotion = "perch" | "hop" | "flight";
 export type BirdSource = "live" | "studio";
 export type CatalogSource = "api" | "bundled" | "studio";
+export type BirdRigChannels = {
+  head: readonly string[];
+  spine: readonly string[];
+  leftLimb: readonly string[];
+  rightLimb: readonly string[];
+};
 
 export type BirdPalette = {
   back: string;
@@ -39,6 +45,17 @@ export type BirdRecord = {
   };
   modelUrl?: string;
   modelLods?: Partial<Record<0 | 1 | 2, string>>;
+  riggedModelUrl?: string;
+  animationCapabilities?: BirdMotion[];
+  rigProfile?: {
+    version: string;
+    restYaw: number;
+    perchAnchor: number;
+    perchOffset: readonly [number, number, number];
+    gripRadius: number;
+    boneCount?: number;
+    channels?: BirdRigChannels;
+  };
   previewUrl?: string;
   personality: BirdPersonality;
   motion: BirdMotion;
@@ -55,6 +72,8 @@ export type CatalogState = {
   notice?: string;
 };
 
+export const MAX_SCENE_BIRDS = 5;
+
 const SCENE_SLOTS = [
   {
     perch: [-3.45, 3.32, 0.95] as const,
@@ -70,6 +89,42 @@ const SCENE_SLOTS = [
     motion: "perch" as const,
   },
 ] as const;
+
+const PERCH_SCENE_SLOTS = [
+  SCENE_SLOTS[0],
+  SCENE_SLOTS[1],
+  SCENE_SLOTS[2],
+  SCENE_SLOTS[4],
+  {
+    perch: [4.35, 3.46, 2.2] as const,
+    facing: -2.14,
+    motion: "perch" as const,
+  },
+] as const;
+
+function sceneSlotForCapabilities(
+  capabilities: readonly BirdMotion[],
+  index: number,
+) {
+  const requestedSlot = SCENE_SLOTS[index % SCENE_SLOTS.length];
+  return requestedSlot.motion === "flight" && capabilities.includes("flight")
+    ? requestedSlot
+    : PERCH_SCENE_SLOTS[index % PERCH_SCENE_SLOTS.length];
+}
+
+export function assignBirdToSceneSlot(
+  bird: BirdRecord,
+  index: number,
+): BirdRecord {
+  const capabilities = bird.animationCapabilities ?? [bird.motion];
+  const slot = sceneSlotForCapabilities(capabilities, index);
+  return {
+    ...bird,
+    motion: capabilities.includes(slot.motion) ? slot.motion : "perch",
+    perch: slot.perch,
+    facing: slot.facing,
+  };
+}
 
 const PALETTES: readonly BirdPalette[] = [
   {
@@ -260,6 +315,12 @@ type RemoteBird = {
   };
   assets: {
     model: { url: string; sha256: string; bytes: number };
+    riggedModel?: {
+      url: string;
+      sha256: string;
+      bytes: number;
+      mediaType?: string;
+    };
     lods: Array<{
       level: 0 | 1 | 2;
       url: string;
@@ -272,6 +333,19 @@ type RemoteBird = {
   animation: {
     personality: BirdPersonality;
     scale: number;
+    capabilities?: BirdMotion[];
+    rig?: {
+      provider?: string;
+      version?: string;
+      type?: string;
+      skinCount?: number;
+      boneCount?: number;
+      restYaw?: number;
+      perchAnchor?: number;
+      perchOffset?: [number, number, number];
+      gripRadius?: number;
+      channels?: BirdRigChannels;
+    };
   };
 };
 
@@ -343,10 +417,21 @@ function nicknameFor(commonName: string): string {
 }
 
 function toBirdRecord(bird: RemoteBird, index: number): BirdRecord {
-  const slot = SCENE_SLOTS[index % SCENE_SLOTS.length];
+  const capabilities =
+    bird.animation.capabilities?.filter((value): value is BirdMotion =>
+      ["perch", "hop", "flight"].includes(value),
+    ) ?? (bird.assets.riggedModel ? ["perch", "hop"] : ["perch"]);
+  const slot = sceneSlotForCapabilities(capabilities, index);
   const lod0 = bird.assets.lods?.find((entry) => entry.level === 0);
   const lod1 = bird.assets.lods?.find((entry) => entry.level === 1);
   const lod2 = bird.assets.lods?.find((entry) => entry.level === 2);
+  const rigOffset = bird.animation.rig?.perchOffset;
+  const perchOffset: [number, number, number] =
+    Array.isArray(rigOffset) &&
+    rigOffset.length === 3 &&
+    rigOffset.every((value) => Number.isFinite(value))
+      ? [rigOffset[0], rigOffset[1], rigOffset[2]]
+      : [0, 0, 0];
   return {
     id: bird.id,
     slug: bird.slug,
@@ -356,8 +441,9 @@ function toBirdRecord(bird: RemoteBird, index: number): BirdRecord {
     description:
       bird.description ??
       `A weekly generated field study of ${bird.commonName.toLowerCase()}, prepared for the Canopy Slice collection.`,
-    fieldNote:
-      "This resident passed the aviary silhouette and web-asset checks before entering the public collection.",
+    fieldNote: bird.assets.riggedModel
+      ? "This resident passed silhouette, web-asset, and avian skinning checks before entering the living collection."
+      : "This resident passed the aviary silhouette and web-asset checks before entering the public collection.",
     conservationStatus: bird.conservationStatus ?? "Not assessed",
     habitat: bird.habitat ?? "Habitat note pending",
     region: bird.region ?? "Curated species queue",
@@ -381,14 +467,64 @@ function toBirdRecord(bird: RemoteBird, index: number): BirdRecord {
       1: lod1?.url ?? lod0?.url ?? bird.assets.model.url,
       2: lod2?.url ?? lod1?.url ?? lod0?.url ?? bird.assets.model.url,
     },
+    riggedModelUrl: bird.assets.riggedModel?.url,
+    animationCapabilities: capabilities,
+    rigProfile: bird.assets.riggedModel
+      ? {
+          version: bird.animation.rig?.version ?? "provider-avian",
+          restYaw: bird.animation.rig?.restYaw ?? -Math.PI / 2,
+          perchAnchor: bird.animation.rig?.perchAnchor ?? 0.03,
+          perchOffset,
+          gripRadius: Math.min(
+            0.12,
+            Math.max(0.04, bird.animation.rig?.gripRadius ?? 0.075),
+          ),
+          boneCount: bird.animation.rig?.boneCount,
+          channels: parseRigChannels(bird.animation.rig?.channels),
+        }
+      : undefined,
     previewUrl: bird.assets.preview?.url,
     personality: bird.animation.personality,
-    motion: slot.motion,
+    motion: capabilities.includes(slot.motion) ? slot.motion : "perch",
     scale: Math.min(1.45, Math.max(0.6, bird.animation.scale || 1)),
     palette: PALETTES[index % PALETTES.length],
     perch: slot.perch,
     facing: slot.facing,
   };
+}
+
+function parseRigChannels(value: unknown): BirdRigChannels | undefined {
+  if (!isRecord(value)) return undefined;
+  const read = (key: keyof BirdRigChannels): string[] | undefined => {
+    const channel = value[key];
+    return Array.isArray(channel) &&
+      channel.every((name) => typeof name === "string" && name.length > 0)
+      ? channel
+      : undefined;
+  };
+  const channels = {
+    head: read("head"),
+    spine: read("spine"),
+    leftLimb: read("leftLimb"),
+    rightLimb: read("rightLimb"),
+  };
+  if (
+    !channels.head ||
+    !channels.spine ||
+    !channels.leftLimb ||
+    !channels.rightLimb
+  ) {
+    return undefined;
+  }
+  const names = [
+    ...channels.head,
+    ...channels.spine,
+    ...channels.leftLimb,
+    ...channels.rightLimb,
+  ];
+  return new Set(names).size === names.length
+    ? (channels as BirdRigChannels)
+    : undefined;
 }
 
 export async function loadCatalog(signal: AbortSignal): Promise<CatalogState> {

@@ -16,7 +16,7 @@ function sha256(bytes) {
 
 test("bundled catalog points only to verified content-addressed bird assets", async () => {
   const catalog = await readJson("public/birds/catalog.json");
-  assert.match(catalog.version, /^seed-[a-f0-9]{12}$/);
+  assert.match(catalog.version, /^seed-(?:rigged-)?[a-f0-9]{12}$/);
   assert.equal(catalog.birds.length, 3);
   assert.equal(new Set(catalog.birds.map((bird) => bird.slug)).size, 3);
 
@@ -31,6 +31,7 @@ test("bundled catalog points only to verified content-addressed bird assets", as
 
     for (const asset of [
       ...bird.assets.lods,
+      bird.assets.riggedModel,
       bird.assets.preview,
       bird.assets.reference,
     ]) {
@@ -69,6 +70,7 @@ test("database seed package is complete, reproducible, and importer-shaped", asy
       manifest.assets.rawModel,
       manifest.assets.preview,
       manifest.assets.reference,
+      manifest.assets.riggedModel.path,
     ]) {
       assert.ok(
         (await stat(path.join(initialRoot, directory, relativePath))).size > 0,

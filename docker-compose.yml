@@ -41,12 +41,14 @@ services:
       dockerfile: Dockerfile.web
       args:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-/api}
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-/api}
+      NEXT_PUBLIC_SITE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
     expose:
       - "3000"
     networks:

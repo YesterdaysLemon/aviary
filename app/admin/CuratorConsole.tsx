@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { formatBytes, loadCatalog } from "../birds";
+import { formatBytes, loadCatalog, type BirdRigChannels } from "../birds";
+import { RigReviewPreview, type RigReviewPlacement } from "./RigReviewPreview";
 
 type RunStatus =
   | "queued"
@@ -63,9 +64,24 @@ type ValidationGate = {
 type CandidateInspection = {
   candidateId: string;
   status: string;
+  species: {
+    slug: string;
+    commonName: string;
+    personality: "calm" | "curious" | "lively";
+    displayScale: number;
+  };
   technicalPassed: boolean;
   silhouettePassed: boolean;
   gates: ValidationGate[];
+  rigging?: {
+    passed: boolean;
+    runtimeChannelsPassed: boolean;
+    jointNames: string[];
+    channels?: BirdRigChannels;
+    placement?: RigReviewPlacement;
+    curatorReviewRequired: boolean;
+    curatorReviewReasons: string[];
+  };
   rawAssets: Array<{
     role: string;
     sha256: string;
@@ -78,6 +94,9 @@ type CandidateInspection = {
     sha256: string;
     bytes: number;
     triangles?: number;
+    filename: string;
+    mediaType: string;
+    url?: string;
   }>;
 };
 
@@ -112,7 +131,7 @@ export function CuratorConsole() {
   const [confirmSpend, setConfirmSpend] = useState(false);
   const [speciesId, setSpeciesId] = useState("");
   const [retryStage, setRetryStage] = useState<
-    "reference" | "multiview" | "model" | "validation"
+    "reference" | "multiview" | "model" | "rigcheck" | "rig" | "validation"
   >("validation");
   const [reviewNote, setReviewNote] = useState("");
   const [featured, setFeatured] = useState(false);
@@ -504,6 +523,13 @@ export function CuratorConsole() {
 
             {inspection ? (
               <CandidateReview
+                key={`${inspection.candidateId}:${JSON.stringify(
+                  inspection.rigging?.placement ?? null,
+                )}:${
+                  inspection.derivatives.find(
+                    (asset) => asset.role === "rigged_model",
+                  )?.sha256 ?? "no-rig"
+                }:${JSON.stringify(inspection.rigging?.channels ?? null)}`}
                 busyAction={busyAction}
                 featured={featured}
                 inspection={inspection}
@@ -651,12 +677,14 @@ function CandidateReview({
   mutate,
 }: {
   inspection: CandidateInspection;
-  retryStage: "reference" | "multiview" | "model" | "validation";
+  retryStage:
+    "reference" | "multiview" | "model" | "rigcheck" | "rig" | "validation";
   reviewNote: string;
   featured: boolean;
   busyAction: string | null;
   setRetryStage: (
-    stage: "reference" | "multiview" | "model" | "validation",
+    stage:
+      "reference" | "multiview" | "model" | "rigcheck" | "rig" | "validation",
   ) => void;
   setReviewNote: (note: string) => void;
   setFeatured: (featured: boolean) => void;
@@ -667,7 +695,71 @@ function CandidateReview({
     successMessage: string,
   ) => Promise<void>;
 }) {
-  const publishable = inspection.technicalPassed && inspection.silhouettePassed;
+  const inspectedPlacement = inspection.rigging?.placement;
+  const [rigPlacement, setRigPlacement] = useState<RigReviewPlacement | null>(
+    inspectedPlacement ?? null,
+  );
+  const inspectedChannels = inspection.rigging?.channels;
+  const [rigChannels, setRigChannels] = useState<BirdRigChannels>(() =>
+    copyRigChannels(inspectedChannels),
+  );
+  const [rigReviewConfirmed, setRigReviewConfirmed] = useState(false);
+  const [rigPreviewPhase, setRigPreviewPhase] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [retrySpendConfirmed, setRetrySpendConfirmed] = useState(false);
+  const handleRigPreviewReady = useCallback(
+    () => setRigPreviewPhase("ready"),
+    [],
+  );
+  const handleRigPreviewError = useCallback(() => {
+    setRigPreviewPhase("error");
+    setRigReviewConfirmed(false);
+  }, []);
+  const riggedAsset = inspection.derivatives.find(
+    (asset) => asset.role === "rigged_model" && asset.url,
+  );
+  const inspectedJointNames = inspection.rigging?.jointNames ?? [];
+  const channelProfileValid = validateRigChannels(
+    rigChannels,
+    inspectedJointNames,
+  );
+  const hasReviewableRig = Boolean(
+    rigPlacement && riggedAsset?.url && inspectedJointNames.length > 0,
+  );
+  const canPreviewRig = Boolean(hasReviewableRig && channelProfileValid);
+  const reviewSatisfied =
+    inspection.rigging?.curatorReviewRequired !== true || rigReviewConfirmed;
+  const reviseRigPlacement = (
+    update: (current: RigReviewPlacement) => RigReviewPlacement,
+  ) => {
+    setRigPlacement((current) => (current ? update(current) : current));
+    setRigReviewConfirmed(false);
+    setRigPreviewPhase("loading");
+  };
+  const assignRigChannel = (
+    jointName: string,
+    channel: keyof BirdRigChannels | "ignore",
+  ) => {
+    setRigChannels((current) => {
+      const next = {
+        head: current.head.filter((name) => name !== jointName),
+        spine: current.spine.filter((name) => name !== jointName),
+        leftLimb: current.leftLimb.filter((name) => name !== jointName),
+        rightLimb: current.rightLimb.filter((name) => name !== jointName),
+      };
+      if (channel !== "ignore") next[channel].push(jointName);
+      return next;
+    });
+    setRigReviewConfirmed(false);
+    setRigPreviewPhase("loading");
+  };
+  const publishable =
+    inspection.technicalPassed &&
+    inspection.silhouettePassed &&
+    canPreviewRig &&
+    rigPreviewPhase === "ready" &&
+    reviewSatisfied;
   return (
     <div className="candidate-review" data-testid="candidate-inspection">
       <div className="candidate-summary">
@@ -694,6 +786,151 @@ function CandidateReview({
           <ConsoleEmpty>No validation gates have reported yet.</ConsoleEmpty>
         )}
       </div>
+      {inspection.rigging?.curatorReviewRequired ? (
+        <div className="console-empty">
+          <strong>Rig preview required before publication.</strong>
+          {inspection.rigging.curatorReviewReasons.map((reason) => (
+            <small key={reason}>{reason}</small>
+          ))}
+        </div>
+      ) : null}
+      {hasReviewableRig &&
+      rigPlacement &&
+      riggedAsset?.url &&
+      inspection.rigging ? (
+        <section className="rig-calibration" aria-label="Rig calibration">
+          <div className="curator-section-heading">
+            <div>
+              <span>Live rig laboratory</span>
+              <h3>{inspection.species.commonName}</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setRigPlacement(inspectedPlacement ?? null);
+                setRigChannels(copyRigChannels(inspectedChannels));
+                setRigReviewConfirmed(false);
+                setRigPreviewPhase("loading");
+              }}
+            >
+              Reset profile
+            </button>
+          </div>
+          <RigChannelMapper
+            channels={rigChannels}
+            jointNames={inspectedJointNames}
+            onAssign={assignRigChannel}
+          />
+          {canPreviewRig ? (
+            <>
+              <RigReviewPreview
+                channels={rigChannels}
+                displayScale={inspection.species.displayScale}
+                modelUrl={riggedAsset.url}
+                personality={inspection.species.personality}
+                placement={rigPlacement}
+                slug={inspection.species.slug}
+                onError={handleRigPreviewError}
+                onReady={handleRigPreviewReady}
+              />
+              <small
+                className={`rig-preview-status ${rigPreviewPhase}`}
+                data-testid="rig-preview-status"
+                role="status"
+              >
+                {rigPreviewPhase === "ready"
+                  ? "Verified skinned rig loaded. Orbit and inspect the live pose."
+                  : rigPreviewPhase === "error"
+                    ? "Rig preview failed its runtime skin/channel check. Publication remains held."
+                    : "Loading and verifying the skinned rig…"}
+              </small>
+              <div className="rig-calibration-grid">
+                <CalibrationRange
+                  label="Rest yaw"
+                  max={Math.PI}
+                  min={-Math.PI}
+                  onChange={(restYaw) =>
+                    reviseRigPlacement((current) => ({ ...current, restYaw }))
+                  }
+                  step={0.01}
+                  value={rigPlacement.restYaw}
+                />
+                <CalibrationRange
+                  label="Foot anchor"
+                  max={0.3}
+                  min={-0.1}
+                  onChange={(perchAnchor) =>
+                    reviseRigPlacement((current) => ({
+                      ...current,
+                      perchAnchor,
+                    }))
+                  }
+                  step={0.005}
+                  value={rigPlacement.perchAnchor}
+                />
+                {(["X", "Y", "Z"] as const).map((axis, index) => (
+                  <CalibrationRange
+                    key={axis}
+                    label={`Perch offset ${axis}`}
+                    max={0.5}
+                    min={-0.5}
+                    onChange={(component) =>
+                      reviseRigPlacement((current) => {
+                        const perchOffset = [...current.perchOffset] as [
+                          number,
+                          number,
+                          number,
+                        ];
+                        perchOffset[index] = component;
+                        return { ...current, perchOffset };
+                      })
+                    }
+                    step={0.005}
+                    value={rigPlacement.perchOffset[index]}
+                  />
+                ))}
+                <CalibrationRange
+                  label="Branch radius"
+                  max={0.15}
+                  min={0.03}
+                  onChange={(gripRadius) =>
+                    reviseRigPlacement((current) => ({
+                      ...current,
+                      gripRadius,
+                    }))
+                  }
+                  step={0.0025}
+                  value={rigPlacement.gripRadius}
+                />
+              </div>
+              <label className="rig-review-confirm">
+                <input
+                  checked={rigReviewConfirmed}
+                  disabled={rigPreviewPhase !== "ready"}
+                  onChange={(event) =>
+                    setRigReviewConfirmed(event.currentTarget.checked)
+                  }
+                  type="checkbox"
+                />
+                I orbited around the bind pose, verified toe contact, and
+                watched the conservative head/spine pose without implausible
+                deformation.
+              </label>
+            </>
+          ) : (
+            <ConsoleEmpty>
+              Assign at least one inspected joint to both Head and Spine.
+              Duplicate assignments are prevented; limb channels are optional.
+            </ConsoleEmpty>
+          )}
+        </section>
+      ) : inspection.rigging ? (
+        <ConsoleEmpty>
+          This rig cannot be previewed because its public asset or exact channel
+          profile is unavailable. Retry validation or reject it; publication is
+          held.
+        </ConsoleEmpty>
+      ) : null}
       <div className="asset-summary">
         <span>
           <strong>{inspection.rawAssets.length}</strong>
@@ -742,6 +979,9 @@ function CandidateReview({
               {
                 ...(reviewNote.trim() ? { note: reviewNote.trim() } : {}),
                 featured,
+                ...(rigPlacement ? { rigPlacement } : {}),
+                ...(channelProfileValid ? { rigChannels } : {}),
+                ...(rigReviewConfirmed ? { confirmRigReview: true } : {}),
               },
               "Candidate approved and published.",
             )
@@ -769,35 +1009,205 @@ function CandidateReview({
         <label htmlFor="retry-stage">Retry from</label>
         <select
           id="retry-stage"
-          onChange={(event) =>
+          onChange={(event) => {
+            setRetrySpendConfirmed(false);
             setRetryStage(
               event.target.value as
-                "reference" | "multiview" | "model" | "validation",
-            )
-          }
+                | "reference"
+                | "multiview"
+                | "model"
+                | "rigcheck"
+                | "rig"
+                | "validation",
+            );
+          }}
           value={retryStage}
         >
           <option value="reference">Reference image</option>
           <option value="multiview">Multiview</option>
           <option value="model">3D model</option>
-          <option value="validation">Validation only</option>
+          <option value="rigcheck">Free rig pre-check</option>
+          <option value="rig">Avian rig (up to 25 credits)</option>
+          <option value="validation">
+            Validation + fresh avian rig (up to 25 credits)
+          </option>
         </select>
         <button
-          disabled={busyAction !== null}
+          disabled={!retrySpendConfirmed || busyAction !== null}
           type="button"
-          onClick={() =>
-            mutate(
+          onClick={() => {
+            setRetrySpendConfirmed(false);
+            void mutate(
               "retry",
               `/candidates/${inspection.candidateId}/retry`,
-              { fromStage: retryStage },
+              { fromStage: retryStage, confirmSpend: true },
               `Candidate queued from ${retryStage}.`,
-            )
-          }
+            );
+          }}
         >
           {busyAction === "retry" ? "Queueing…" : "Retry stage"}
         </button>
+        {retryStage === "rig" || retryStage === "validation" ? (
+          <small className="retry-cost-warning">
+            Paid retry: reserves up to 25 provider credits before submission.
+          </small>
+        ) : null}
+        <label className="retry-spend-confirm">
+          <input
+            checked={retrySpendConfirmed}
+            onChange={(event) =>
+              setRetrySpendConfirmed(event.currentTarget.checked)
+            }
+            type="checkbox"
+          />
+          {`I authorize this retry to reserve up to ${retryCreditsForStage(
+            retryStage,
+          )} provider credits.`}
+        </label>
       </div>
     </div>
+  );
+}
+
+function retryCreditsForStage(
+  stage:
+    "reference" | "multiview" | "model" | "rigcheck" | "rig" | "validation",
+): number {
+  if (stage === "reference") return 90;
+  if (stage === "multiview") return 85;
+  if (stage === "model") return 75;
+  return 25;
+}
+
+function copyRigChannels(
+  channels: BirdRigChannels | undefined,
+): BirdRigChannels {
+  return {
+    head: [...(channels?.head ?? [])],
+    spine: [...(channels?.spine ?? [])],
+    leftLimb: [...(channels?.leftLimb ?? [])],
+    rightLimb: [...(channels?.rightLimb ?? [])],
+  };
+}
+
+function validateRigChannels(
+  channels: BirdRigChannels,
+  jointNames: readonly string[],
+): boolean {
+  if (channels.head.length === 0 || channels.spine.length === 0) return false;
+  const inspected = new Set(jointNames);
+  const assigned = [
+    ...channels.head,
+    ...channels.spine,
+    ...channels.leftLimb,
+    ...channels.rightLimb,
+  ];
+  return (
+    assigned.length <= inspected.size &&
+    new Set(assigned).size === assigned.length &&
+    assigned.every((name) => inspected.has(name))
+  );
+}
+
+function RigChannelMapper({
+  channels,
+  jointNames,
+  onAssign,
+}: {
+  channels: BirdRigChannels;
+  jointNames: readonly string[];
+  onAssign: (
+    jointName: string,
+    channel: keyof BirdRigChannels | "ignore",
+  ) => void;
+}) {
+  const selectedChannel = (
+    jointName: string,
+  ): keyof BirdRigChannels | "ignore" => {
+    if (channels.head.includes(jointName)) return "head";
+    if (channels.spine.includes(jointName)) return "spine";
+    if (channels.leftLimb.includes(jointName)) return "leftLimb";
+    if (channels.rightLimb.includes(jointName)) return "rightLimb";
+    return "ignore";
+  };
+  const valid = validateRigChannels(channels, jointNames);
+
+  return (
+    <div className="rig-channel-map" data-testid="rig-channel-map">
+      <div>
+        <strong>Runtime bone channels</strong>
+        <small>
+          Map inspected joints to conservative motion roles. Head and Spine are
+          required; each joint can have only one role.
+        </small>
+      </div>
+      <div className="rig-channel-rows">
+        {jointNames.map((jointName, index) => {
+          const id = `rig-joint-${index}`;
+          return (
+            <label key={jointName} htmlFor={id}>
+              <code title={jointName}>{jointName}</code>
+              <select
+                id={id}
+                aria-label={`Motion channel for ${jointName}`}
+                onChange={(event) =>
+                  onAssign(
+                    jointName,
+                    event.currentTarget.value as
+                      keyof BirdRigChannels | "ignore",
+                  )
+                }
+                value={selectedChannel(jointName)}
+              >
+                <option value="ignore">Ignore</option>
+                <option value="head">Head</option>
+                <option value="spine">Spine</option>
+                <option value="leftLimb">Left limb</option>
+                <option value="rightLimb">Right limb</option>
+              </select>
+            </label>
+          );
+        })}
+      </div>
+      <small className={valid ? "ready" : "held"} role="status">
+        {valid
+          ? `${channels.head.length} head · ${channels.spine.length} spine · ${channels.leftLimb.length + channels.rightLimb.length} limb joints assigned`
+          : "Assign at least one unique Head joint and one unique Spine joint to unlock the live preview."}
+      </small>
+    </div>
+  );
+}
+
+function CalibrationRange({
+  label,
+  min,
+  max,
+  step,
+  value,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const id = `rig-${label.toLowerCase().replaceAll(" ", "-")}`;
+  return (
+    <label className="rig-calibration-control" htmlFor={id}>
+      <span>{label}</span>
+      <output htmlFor={id}>{value.toFixed(3)}</output>
+      <input
+        id={id}
+        max={max}
+        min={min}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+        step={step}
+        type="range"
+        value={value}
+      />
+    </label>
   );
 }
 

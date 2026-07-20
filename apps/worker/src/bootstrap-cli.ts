@@ -26,7 +26,7 @@ if (config.provider !== "tripo" || !config.tripoApiKey) {
     "The bootstrap command requires the server-side Tripo provider configuration.",
   );
 }
-const maximumCredits = count * 2 * 65;
+const maximumCredits = count * 2 * 90;
 if (maximumCredits > config.monthlyCreditLimit) {
   throw new Error(
     `This bootstrap can reserve up to ${maximumCredits} credits, above the configured ${config.monthlyCreditLimit}-credit limit.`,

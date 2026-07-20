@@ -6,6 +6,8 @@ import type {
   ProviderSubmission,
   ProviderTaskResult,
   ReferenceRequest,
+  RigCheckRequest,
+  RigRequest,
 } from "./model-generator.js";
 
 export type MockTaskFixture = Omit<ProviderTaskResult, "provider" | "taskId">;
@@ -13,7 +15,7 @@ export type MockTaskFixture = Omit<ProviderTaskResult, "provider" | "taskId">;
 export class MockModelGenerator implements ModelGenerator {
   readonly name = "mock";
   readonly modelVersion = "fixture-v1";
-  readonly pipelineCredits = 65;
+  readonly pipelineCredits = 90;
   readonly submissions: ProviderSubmission[] = [];
   private readonly tasks = new Map<string, MockTaskFixture>();
   private readonly assets = new Map<
@@ -46,6 +48,14 @@ export class MockModelGenerator implements ModelGenerator {
 
   submitModel(request: ModelRequest): Promise<ProviderSubmission> {
     return this.submit("model", 50, request);
+  }
+
+  submitRigCheck(request: RigCheckRequest): Promise<ProviderSubmission> {
+    return this.submit("rigcheck", 0, request);
+  }
+
+  submitRig(request: RigRequest): Promise<ProviderSubmission> {
+    return this.submit("rig", 25, request);
   }
 
   async getTask(taskId: string): Promise<ProviderTaskResult> {

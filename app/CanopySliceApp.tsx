@@ -44,6 +44,7 @@ export function CanopySliceApp() {
   const [selectedId, setSelectedId] = useState<string | null>(
     STUDIO_BIRDS[0]?.id ?? null,
   );
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [sceneKey, setSceneKey] = useState(0);
   const [sceneReady, setSceneReady] = useState(false);
@@ -55,6 +56,7 @@ export function CanopySliceApp() {
   const birds = catalog.birds;
   const selectedBird =
     birds.find((bird) => bird.id === selectedId) ?? birds[0] ?? null;
+  const nextIssue = Math.max(0, ...birds.map((bird) => bird.issue)) + 1;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,6 +73,16 @@ export function CanopySliceApp() {
               nextCatalog.birds.find((bird) => bird.slug === currentSlug)?.id ??
               nextCatalog.birds.find((bird) => bird.featured)?.id ??
               nextCatalog.birds[0]?.id ??
+              null
+            );
+          });
+          setFocusedId((current) => {
+            if (!current) return null;
+            const currentSlug = STUDIO_BIRDS.find(
+              (bird) => bird.id === current,
+            )?.slug;
+            return (
+              nextCatalog.birds.find((bird) => bird.slug === currentSlug)?.id ??
               null
             );
           });
@@ -104,6 +116,7 @@ export function CanopySliceApp() {
   const selectBird = useCallback((id: string) => {
     startTransition(() => {
       setSelectedId(id || null);
+      setFocusedId(id || null);
       if (id) {
         setInspectorView("field-note");
         setInspectorOpen(true);
@@ -112,7 +125,7 @@ export function CanopySliceApp() {
   }, []);
 
   const resetCamera = useCallback(() => {
-    setSelectedId(null);
+    setFocusedId(null);
     setResetKey((value) => value + 1);
   }, []);
 
@@ -197,6 +210,7 @@ export function CanopySliceApp() {
       >
         <AviaryScene
           birds={birds}
+          focusedId={focusedId}
           key={sceneKey}
           onReady={() => {
             setSceneFailed(false);
@@ -395,7 +409,7 @@ export function CanopySliceApp() {
             />
           ))}
           <div className="future-card" aria-label="Next bird arriving Monday">
-            <span>08</span>
+            <span>{String(nextIssue).padStart(2, "0")}</span>
             <div className="future-mark">?</div>
             <small>Monday</small>
           </div>

@@ -17,6 +17,7 @@ import {
   type ContextTask,
   type WorkerHelpers,
 } from "./types.js";
+import { retryAuthorizationForStage } from "./retry-authorization.js";
 
 export function createGenerateReferenceTask(
   context: WorkerContext,
@@ -53,6 +54,30 @@ export function createGenerateReferenceTask(
           prompt: candidate.candidate.prompt,
           negativePrompt: candidate.candidate.negativePrompt,
           seed: candidate.candidate.seed,
+        }),
+      helpers,
+      false,
+    );
+  };
+}
+
+export function createRigSelectedCandidateTask(
+  context: WorkerContext,
+): ContextTask {
+  return async (rawPayload, helpers) => {
+    if (!generationAvailable(context, helpers)) return;
+    const payload = requireObjectPayload(rawPayload);
+    const candidateId = requireUuid(payload.candidateId, "candidateId");
+    const candidate = await requireCandidate(context, candidateId);
+    if (candidate.candidate.status !== "rigcheck_pending") return;
+    const model = await requireSuccessfulTask(context, candidateId, "model");
+    await submitStage(
+      context,
+      candidate,
+      "rigcheck",
+      () =>
+        context.generator!.submitRigCheck({
+          originalModelTaskId: model.externalTaskId,
         }),
       helpers,
       false,
@@ -112,11 +137,80 @@ export function createPollProviderTask(context: WorkerContext): ContextTask {
       }
     }
     if (result.status !== "success") {
+      await context.repository.closeCreditReservation(
+        candidate.candidate.id,
+        "settled",
+      );
       await moveToReview(
         context,
         candidate,
         `Provider ${providerTask.stage} task ended as ${result.status}.`,
         helpers,
+      );
+      return;
+    }
+
+    if (providerTask.stage === "rigcheck") {
+      if (result.outputs.riggable !== true) {
+        await context.repository.closeCreditReservation(
+          candidate.candidate.id,
+          "settled",
+        );
+        await moveToReview(
+          context,
+          candidate,
+          `Free rig check did not positively classify the selected model as riggable geometry (riggable=${String(result.outputs.riggable)}, recommendedRigType=${result.outputs.rigType ?? "unknown"}); the paid rig was not submitted.`,
+          helpers,
+        );
+        return;
+      }
+      const model = await requireSuccessfulTask(context, candidateId, "model");
+      await ensureStatus(context, candidateId, "rigging_pending");
+      await submitStage(
+        context,
+        candidate,
+        "rig",
+        () =>
+          context.generator!.submitRig({
+            originalModelTaskId: model.externalTaskId,
+            rigType: "avian",
+          }),
+        helpers,
+        false,
+      );
+      return;
+    }
+
+    if (providerTask.stage === "rig") {
+      await ensureStatus(context, candidateId, "rigged_validating");
+      const riggedModelUrl =
+        result.outputs.riggedModelUrl ?? result.outputs.modelUrl;
+      if (!riggedModelUrl) {
+        throw new Error("Successful rig task omitted its rigged GLB model.");
+      }
+      const riggedModel = await downloadOutput(
+        context,
+        providerTask,
+        riggedModelUrl,
+        (outputs) => outputs.riggedModelUrl ?? outputs.modelUrl,
+      );
+      await storeQuarantined(
+        context,
+        candidateId,
+        "raw_rigged_model",
+        "rigged-master.glb",
+        "raw_rigged_model",
+        riggedModel,
+      );
+      await helpers.addJob(
+        "validate_rigged_candidate",
+        { candidateId },
+        {
+          jobKey: `candidate:${candidateId}:rigged-validation`,
+          jobKeyMode: "preserve_run_at",
+          queueName: `candidate:${candidateId}`,
+          maxAttempts: 3,
+        },
       );
       return;
     }
@@ -302,6 +396,26 @@ async function resubmitStage(
     );
     return;
   }
+  if (stage === "rigcheck" || stage === "rig") {
+    const model = await requireSuccessfulTask(context, candidateId, "model");
+    await submitStage(
+      context,
+      candidate,
+      stage,
+      () =>
+        stage === "rigcheck"
+          ? context.generator.submitRigCheck({
+              originalModelTaskId: model.externalTaskId,
+            })
+          : context.generator.submitRig({
+              originalModelTaskId: model.externalTaskId,
+              rigType: "avian",
+            }),
+      helpers,
+      true,
+    );
+    return;
+  }
   const multiview = await requireSuccessfulTask(
     context,
     candidateId,
@@ -330,16 +444,23 @@ async function submitStage(
   helpers: WorkerHelpers,
   allowRetry: boolean,
 ): Promise<void> {
+  const retryAuthorization = retryAuthorizationForStage(
+    candidate.candidate.validationReport,
+    stage,
+  );
+  const fingerprintSource = `${candidate.candidate.id}:${stage}:${candidate.candidate.seed}:${candidate.candidate.prompt}`;
   const fingerprint = createHash("sha256")
     .update(
-      `${candidate.candidate.id}:${stage}:${candidate.candidate.seed}:${candidate.candidate.prompt}`,
+      retryAuthorization
+        ? `${fingerprintSource}:retry:${retryAuthorization.id}`
+        : fingerprintSource,
     )
     .digest("hex");
   const intent = await context.repository.beginSubmissionIntent({
     candidateId: candidate.candidate.id,
     stage,
     requestFingerprint: fingerprint,
-    allowRetry,
+    allowRetry: allowRetry || retryAuthorization !== undefined,
   });
   if (!intent.created) {
     if (intent.status === "submitted") {
@@ -347,13 +468,16 @@ async function submitStage(
         candidate.candidate.id,
         stage,
       );
-      if (
-        existing &&
-        (existing.status === "queued" || existing.status === "running")
-      ) {
+      if (existing) {
         await schedulePoll(existing, candidate.candidate.id, helpers, 1_000);
         return;
       }
+    }
+    if (intent.status === "failed") {
+      await context.repository.closeCreditReservation(
+        candidate.candidate.id,
+        "settled",
+      );
     }
     await moveToReview(
       context,
@@ -377,6 +501,12 @@ async function submitStage(
       failureStatus,
       error instanceof Error ? error.message : "Provider submission failed.",
     );
+    if (failureStatus === "failed") {
+      await context.repository.closeCreditReservation(
+        candidate.candidate.id,
+        "settled",
+      );
+    }
     await moveToReview(
       context,
       candidate,
@@ -545,7 +675,13 @@ function requireOutput(value: string | undefined, name: string): string {
 }
 
 function requireStage(value: unknown): GenerationStage {
-  if (value !== "reference" && value !== "multiview" && value !== "model")
+  if (
+    value !== "reference" &&
+    value !== "multiview" &&
+    value !== "model" &&
+    value !== "rigcheck" &&
+    value !== "rig"
+  )
     throw new Error("Invalid generation stage.");
   return value;
 }
@@ -557,7 +693,10 @@ function summarizeOutputs(outputs: ProviderOutputs): Record<string, unknown> {
     model: Boolean(outputs.modelUrl),
     baseModel: Boolean(outputs.baseModelUrl),
     pbrModel: Boolean(outputs.pbrModelUrl),
+    riggedModel: Boolean(outputs.riggedModelUrl),
     preview: Boolean(outputs.previewUrl),
+    riggable: outputs.riggable,
+    rigType: outputs.rigType,
   };
 }
 

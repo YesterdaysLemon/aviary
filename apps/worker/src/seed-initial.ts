@@ -2,8 +2,16 @@ import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { InitialBirdSeedManifest } from "@canopy/contracts";
-import { inspectGlb } from "@canopy/asset-pipeline";
+import type {
+  BirdRigChannels,
+  InitialBirdSeedManifest,
+} from "@canopy/contracts";
+import {
+  compareRestGeometry,
+  inspectGlb,
+  type GlbSkinningInspection,
+  type RestGeometryComparison,
+} from "@canopy/asset-pipeline";
 import type { AssetObjectRecord } from "@canopy/db";
 import { buildWorkerContext } from "./context.js";
 import { parseBootstrapCreditAdjustment } from "./bootstrap-credit-import.js";
@@ -68,6 +76,9 @@ try {
     const reference = manifest.assets.reference
       ? await readManifestAsset(birdRoot, manifest.assets.reference)
       : undefined;
+    const riggedModel = manifest.assets.riggedModel
+      ? await readManifestAsset(birdRoot, manifest.assets.riggedModel.path)
+      : undefined;
     const validation = await validateInIsolation(
       rawModel,
       preview,
@@ -77,6 +88,97 @@ try {
       throw new Error(
         `${manifest.species.slug} failed initial seed admission gates.`,
       );
+    }
+    let riggedValidation:
+      | {
+          passed: true;
+          runtimeChannelsPassed: true;
+          rigType: "avian";
+          skins: number;
+          bones: number;
+          sourcePreviewSilhouettePassed: true;
+          restGeometryPassed: true;
+          restGeometry: RestGeometryComparison;
+          skinning: GlbSkinningInspection;
+          channels: BirdRigChannels;
+          curatorReview: {
+            required: false;
+            reasons: string[];
+          };
+        }
+      | undefined;
+    if (riggedModel && manifest.generation.rigging) {
+      if (
+        manifest.assets.riggedModel?.sha256 &&
+        sha256(riggedModel) !== manifest.assets.riggedModel.sha256
+      ) {
+        throw new Error(
+          `${manifest.species.slug} rigged-model hash does not match its manifest.`,
+        );
+      }
+      const report = await validateInIsolation(
+        riggedModel,
+        preview,
+        context.config.assetValidationTimeoutMs,
+      );
+      const sourceInspection = validation.inspection ?? inspectGlb(rawModel);
+      const riggedInspection = report.inspection;
+      const skins = report.inspection?.skins ?? 0;
+      const bones = report.inspection?.joints ?? 0;
+      const skinning = riggedInspection?.skinning;
+      const restGeometry = riggedInspection
+        ? compareRestGeometry(sourceInspection, riggedInspection)
+        : undefined;
+      if (
+        !report.technicalPassed ||
+        !report.silhouettePassed ||
+        skins < 1 ||
+        bones < 1 ||
+        skinning?.valid !== true ||
+        skinning.usedSkins < 1 ||
+        skinning.nonZeroWeightedVertices < 1 ||
+        (riggedInspection?.unnamedJoints ?? 1) > 0 ||
+        (riggedInspection?.duplicateJointNames.length ?? 1) > 0 ||
+        (riggedInspection?.runtimeJointNameCollisions.length ?? 1) > 0 ||
+        restGeometry?.passed !== true
+      ) {
+        throw new Error(
+          `${manifest.species.slug} rigged model failed GLB, source-preview, skin-weight, or rest-geometry validation.`,
+        );
+      }
+      if (
+        skins !== manifest.generation.rigging.skinCount ||
+        bones !== manifest.generation.rigging.boneCount
+      ) {
+        throw new Error(
+          `${manifest.species.slug} rigged-model skin or bone count does not match its inspected GLB.`,
+        );
+      }
+      const persistedChannelNames = Object.values(
+        manifest.generation.rigging.channels,
+      ).flat();
+      const inspectedJointNames = new Set(riggedInspection?.jointNames ?? []);
+      if (
+        new Set(persistedChannelNames).size !== persistedChannelNames.length ||
+        persistedChannelNames.some((name) => !inspectedJointNames.has(name))
+      ) {
+        throw new Error(
+          `${manifest.species.slug} rig channel profile does not resolve exactly to inspected GLB joints.`,
+        );
+      }
+      riggedValidation = {
+        passed: true,
+        runtimeChannelsPassed: true,
+        rigType: "avian",
+        skins,
+        bones,
+        sourcePreviewSilhouettePassed: true,
+        restGeometryPassed: true,
+        restGeometry,
+        skinning,
+        channels: manifest.generation.rigging.channels,
+        curatorReview: { required: false, reasons: [] },
+      };
     }
     if (
       manifest.assets.modelLods.length !== 3 ||
@@ -201,19 +303,51 @@ try {
         role: "reference",
       });
     }
+    if (riggedModel && manifest.generation.rigging && riggedValidation) {
+      const storedRigged = await context.storage.put(riggedModel, {
+        namespace: "public",
+        filename: "bird-rigged.glb",
+        mediaType: "model/gltf-binary",
+        kind: "seed_rigged_model",
+      });
+      assets.push({
+        asset: {
+          ...storedRigged,
+          metadata: {
+            seed: true,
+            provider: manifest.generation.provider,
+            operation: "animate_rig",
+            rigging: manifest.generation.rigging,
+            validation: riggedValidation,
+          },
+        },
+        role: "rigged_model",
+      });
+    }
     const fingerprint = sha256(Buffer.from(manifestSource));
+    const combinedValidation = riggedValidation
+      ? { ...validation, rigging: riggedValidation }
+      : validation;
     const importedCandidate =
       await context.repository.importApprovedSeedCandidate({
         manifest,
         fingerprint,
-        validationReport: validation as unknown as Record<string, unknown>,
+        validationReport: combinedValidation as unknown as Record<
+          string,
+          unknown
+        >,
         assets,
       });
-    if (!importedCandidate.alreadyPublished) {
+    if (
+      !importedCandidate.alreadyPublished ||
+      importedCandidate.catalogNeedsRefresh
+    ) {
       await context.repository.publishCandidate(
         importedCandidate.candidateId,
         { actor: "seed-import" },
-        "Initial verified AI bird seed",
+        importedCandidate.catalogNeedsRefresh
+          ? "Initial verified AI bird seed enriched with validated avian rig"
+          : "Initial verified AI bird seed",
       );
     }
     const importedRun = await context.repository.getRun(
@@ -262,7 +396,80 @@ function parseManifest(source: string): InitialBirdSeedManifest {
     throw new Error("Invalid initial bird slug.");
   if (Number.isNaN(new Date(value.generation.generatedAt).getTime()))
     throw new Error("Invalid generatedAt timestamp.");
+  const hasRiggedModel = value.assets.riggedModel !== undefined;
+  const hasRiggingMetadata = value.generation.rigging !== undefined;
+  if (hasRiggedModel !== hasRiggingMetadata) {
+    throw new Error(
+      "Initial bird riggedModel and generation.rigging must be provided together.",
+    );
+  }
+  if (value.assets.riggedModel && value.generation.rigging) {
+    const riggedAsset = value.assets.riggedModel;
+    const rigging = value.generation.rigging;
+    if (
+      !riggedAsset.path ||
+      (riggedAsset.sha256 !== undefined &&
+        !/^[a-f0-9]{64}$/.test(riggedAsset.sha256)) ||
+      !isUuid(rigging.providerTaskId) ||
+      !isUuid(rigging.rigCheckTaskId) ||
+      rigging.modelVersion !== "v2.5-20260210" ||
+      rigging.rigType !== "avian" ||
+      !Number.isInteger(rigging.skinCount) ||
+      rigging.skinCount < 1 ||
+      !Number.isInteger(rigging.boneCount) ||
+      rigging.boneCount < 1 ||
+      !Array.isArray(rigging.capabilities) ||
+      rigging.capabilities.length === 0 ||
+      new Set(rigging.capabilities).size !== rigging.capabilities.length ||
+      rigging.capabilities.some(
+        (capability) => !["perch", "hop", "flight"].includes(capability),
+      ) ||
+      !Number.isFinite(rigging.restYaw) ||
+      !Number.isFinite(rigging.perchAnchor) ||
+      rigging.perchAnchor < -0.5 ||
+      rigging.perchAnchor > 1 ||
+      !Array.isArray(rigging.perchOffset) ||
+      rigging.perchOffset.length !== 3 ||
+      rigging.perchOffset.some(
+        (value) => !Number.isFinite(value) || Math.abs(value) > 1,
+      ) ||
+      !Number.isFinite(rigging.gripRadius) ||
+      rigging.gripRadius < 0.03 ||
+      rigging.gripRadius > 0.15 ||
+      !isRigChannelMap(rigging.channels, rigging.boneCount)
+    ) {
+      throw new Error("Initial bird rigging metadata is invalid.");
+    }
+  }
   return value as InitialBirdSeedManifest;
+}
+
+function isRigChannelMap(value: unknown, boneCount: number): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const channels = value as Record<string, unknown>;
+  const names = ["head", "spine", "leftLimb", "rightLimb"].flatMap((key) => {
+    const channel = channels[key];
+    return Array.isArray(channel) ? channel : [null];
+  });
+  return (
+    names.every((name) => typeof name === "string" && name.length > 0) &&
+    new Set(names).size === names.length &&
+    names.length <= boneCount &&
+    Array.isArray(channels.head) &&
+    Array.isArray(channels.spine) &&
+    Array.isArray(channels.leftLimb) &&
+    Array.isArray(channels.rightLimb) &&
+    channels.spine.length > 0
+  );
+}
+
+function isUuid(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  );
 }
 
 async function readManifestAsset(
