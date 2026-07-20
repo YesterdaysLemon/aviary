@@ -39,7 +39,7 @@ export function createBootstrapGenerationTask(
       );
     }
     helpers.logger.info(
-      `Queued ${count} distinct bootstrap species runs (maximum ${count * 130} credits).`,
+      `Queued ${count} distinct bootstrap species runs (maximum ${count * 180} reserved credits).`,
     );
   };
 }

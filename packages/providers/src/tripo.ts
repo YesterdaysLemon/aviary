@@ -9,8 +9,11 @@ import type {
   ProviderSubmission,
   ProviderTaskResult,
   ReferenceRequest,
+  RigCheckRequest,
+  RigRequest,
+  RigType,
 } from "./model-generator.js";
-import { ProviderApiError } from "./model-generator.js";
+import { ProviderApiError, RIG_TYPES } from "./model-generator.js";
 
 type TripoEnvelope<T> = {
   code: number;
@@ -36,6 +39,8 @@ type TripoTaskData = {
     base_model?: string;
     pbr_model?: string;
     rendered_image?: string;
+    riggable?: boolean;
+    rig_type?: string;
   };
   error_code?: string;
   error_msg?: string;
@@ -54,7 +59,8 @@ export type TripoGeneratorOptions = {
 
 const MODEL_VERSION = "P1-20260311";
 const REFERENCE_VERSION = "flux.1_kontext_pro";
-const PIPELINE_CREDITS = 65;
+const RIG_VERSION = "v2.5-20260210";
+const PIPELINE_CREDITS = 90;
 
 export class TripoModelGenerator implements ModelGenerator {
   readonly name = "tripo";
@@ -117,6 +123,26 @@ export class TripoModelGenerator implements ModelGenerator {
     return this.submit("model", MODEL_VERSION, 50, body);
   }
 
+  submitRigCheck(request: RigCheckRequest): Promise<ProviderSubmission> {
+    const body = {
+      type: "animate_prerigcheck",
+      original_model_task_id: request.originalModelTaskId,
+    };
+    return this.submit("rigcheck", RIG_VERSION, 0, body);
+  }
+
+  submitRig(request: RigRequest): Promise<ProviderSubmission> {
+    const body = {
+      type: "animate_rig",
+      original_model_task_id: request.originalModelTaskId,
+      out_format: "glb",
+      model_version: RIG_VERSION,
+      rig_type: request.rigType,
+      spec: "tripo",
+    };
+    return this.submit("rig", RIG_VERSION, 25, body);
+  }
+
   async getTask(taskId: string): Promise<ProviderTaskResult> {
     if (!/^[a-zA-Z0-9-]{8,128}$/.test(taskId))
       throw new Error("Invalid provider task id.");
@@ -142,7 +168,7 @@ export class TripoModelGenerator implements ModelGenerator {
           status: normalizeStatus(data.status),
           progress: boundedNumber(data.progress, 0, 100),
           consumedCredits: boundedNumber(data.consumed_credit, 0, 10_000),
-          outputs: mapOutputs(data.output),
+          outputs: mapOutputs(data.type, data.output),
           error:
             data.error_msg || data.error_code
               ? {
@@ -256,7 +282,10 @@ export class TripoModelGenerator implements ModelGenerator {
   }
 }
 
-function mapOutputs(output: TripoTaskData["output"]): ProviderOutputs {
+function mapOutputs(
+  taskType: string,
+  output: TripoTaskData["output"],
+): ProviderOutputs {
   if (!output) return {};
   const multiview = output.generate_multiview_image;
   return {
@@ -265,8 +294,19 @@ function mapOutputs(output: TripoTaskData["output"]): ProviderOutputs {
     modelUrl: safeHttpsUrl(output.model),
     baseModelUrl: safeHttpsUrl(output.base_model),
     pbrModelUrl: safeHttpsUrl(output.pbr_model),
+    riggedModelUrl:
+      taskType === "animate_rig" ? safeHttpsUrl(output.model) : undefined,
     previewUrl: safeHttpsUrl(output.rendered_image),
+    riggable:
+      typeof output.riggable === "boolean" ? output.riggable : undefined,
+    rigType: safeRigType(output.rig_type),
   };
+}
+
+function safeRigType(value: unknown): RigType | undefined {
+  return typeof value === "string" && RIG_TYPES.includes(value as RigType)
+    ? (value as RigType)
+    : undefined;
 }
 
 function completeMultiview(

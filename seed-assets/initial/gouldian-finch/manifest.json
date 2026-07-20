@@ -28,12 +28,35 @@
     "negativePrompt": "branch, perch, foliage, cage, multiple birds, cropped body, cropped feet, spread wings, flying, pedestal, text, logo, watermark",
     "seed": 17002,
     "generatedAt": "2026-07-20T03:48:21.050Z",
-    "consumedCredits": 65
+    "consumedCredits": 65,
+    "rigging": {
+      "providerTaskId": "607c6269-97c2-4670-90a6-607885c964fa",
+      "rigCheckTaskId": "881f0a18-30e5-45a7-ae49-44ecd37202d6",
+      "modelVersion": "v2.5-20260210",
+      "rigType": "avian",
+      "skinCount": 1,
+      "boneCount": 8,
+      "capabilities": ["perch", "hop"],
+      "restYaw": -1.201,
+      "perchAnchor": 0.01,
+      "perchOffset": [0, 0, 0],
+      "gripRadius": 0.06,
+      "channels": {
+        "head": [],
+        "spine": ["tripo::Spine_0"],
+        "leftLimb": ["tripo::0_Left_Limb_0"],
+        "rightLimb": ["tripo::0_Right_Limb_0", "tripo::0_Right_Limb_1"]
+      }
+    }
   },
   "assets": {
     "rawModel": "model.raw.glb",
     "preview": "preview.webp",
     "reference": "reference.png",
+    "riggedModel": {
+      "path": "bird-rigged.glb",
+      "sha256": "80da23405a0f6db4dde11eac287f9b3e0f47ef765d3c02f17380a332b3d65e7a"
+    },
     "modelLods": [
       {
         "level": 0,

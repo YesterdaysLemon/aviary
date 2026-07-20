@@ -23,7 +23,10 @@ export type ProviderOutputs = {
   modelUrl?: string;
   baseModelUrl?: string;
   pbrModelUrl?: string;
+  riggedModelUrl?: string;
   previewUrl?: string;
+  riggable?: boolean;
+  rigType?: RigType;
 };
 
 export type ProviderTaskResult = {
@@ -56,13 +59,36 @@ export type ModelRequest = {
   faceLimit: number;
 };
 
+export const RIG_TYPES = [
+  "biped",
+  "quadruped",
+  "hexapod",
+  "octopod",
+  "avian",
+  "serpentine",
+  "aquatic",
+] as const;
+export type RigType = (typeof RIG_TYPES)[number];
+
+export type RigCheckRequest = {
+  originalModelTaskId: string;
+};
+
+export type RigRequest = {
+  originalModelTaskId: string;
+  rigType: "avian";
+};
+
 export interface ModelGenerator {
   readonly name: string;
   readonly modelVersion: string;
+  /** Maximum durable reservation for a complete winning candidate. */
   readonly pipelineCredits: number;
   submitReference(request: ReferenceRequest): Promise<ProviderSubmission>;
   submitMultiview(request: MultiviewRequest): Promise<ProviderSubmission>;
   submitModel(request: ModelRequest): Promise<ProviderSubmission>;
+  submitRigCheck(request: RigCheckRequest): Promise<ProviderSubmission>;
+  submitRig(request: RigRequest): Promise<ProviderSubmission>;
   getTask(taskId: string): Promise<ProviderTaskResult>;
   readFixtureAsset?(url: string): Promise<{ data: Buffer; mediaType: string }>;
 }

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { readBackendConfig } from "@canopy/config";
-import { CanopyRepository, Database } from "@canopy/db";
+import type { InitialBirdSeedManifest } from "@canopy/contracts";
+import { CanopyRepository, Database, type AssetObjectRecord } from "@canopy/db";
 import { LocalContentAddressedStorage } from "@canopy/storage";
 import { buildApi } from "../src/app.js";
 import { MemoryGenerationJobQueue } from "../src/job-queue.js";
@@ -49,11 +51,114 @@ test(
         version: string;
         birds: Array<{
           id: string;
-          assets: { model: { url: string; bytes: number } };
+          assets: {
+            model: { url: string; bytes: number };
+            riggedModel?: { url: string; bytes: number };
+          };
+          animation: {
+            capabilities?: string[];
+            rig?: {
+              type: string;
+              skinCount: number;
+              boneCount: number;
+            };
+          };
         }>;
       }>();
       assert.equal(catalog.birds.length, 3);
+      assert.ok(
+        catalog.birds.every(
+          (bird) =>
+            bird.assets.riggedModel &&
+            bird.animation.rig?.type === "avian" &&
+            bird.animation.rig.skinCount >= 1 &&
+            bird.animation.rig.boneCount >= 1 &&
+            bird.animation.capabilities?.includes("perch"),
+        ),
+      );
       assert.equal(catalogResponse.headers.etag, `"${catalog.version}"`);
+
+      const seedCandidate = await database.query<{
+        candidate_id: string;
+        validation_report: Record<string, unknown>;
+      }>(
+        `SELECT candidate.id AS candidate_id, candidate.validation_report
+         FROM canopy.generation_candidates candidate
+         JOIN canopy.species species ON species.id = candidate.species_id
+         WHERE species.slug = 'gouldian-finch'
+           AND candidate.status = 'published'
+         LIMIT 1`,
+      );
+      assert.equal(seedCandidate.rows.length, 1);
+      const seedAssets = await database.query<{
+        role: string;
+        lod: 0 | 1 | 2 | null;
+        triangles: number | null;
+        sha256: string;
+        namespace: "quarantine" | "public";
+        storage_key: string;
+        filename: string;
+        media_type: string;
+        kind: string;
+        bytes: string;
+        metadata: Record<string, unknown>;
+      }>(
+        `SELECT
+           link.role,
+           link.lod,
+           link.triangles,
+           object.sha256::text AS sha256,
+           object.namespace::text AS namespace,
+           object.storage_key,
+           object.filename,
+           object.media_type,
+           object.kind,
+           object.bytes::text AS bytes,
+           object.metadata
+         FROM canopy.candidate_assets link
+         JOIN canopy.asset_objects object
+           ON object.namespace = link.asset_namespace
+          AND object.sha256 = link.asset_sha256
+         WHERE link.candidate_id = $1`,
+        [seedCandidate.rows[0]!.candidate_id],
+      );
+      const seedManifest = JSON.parse(
+        await readFile(
+          new URL(
+            "../../../seed-assets/initial/gouldian-finch/manifest.json",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      ) as InitialBirdSeedManifest;
+      const changedFingerprint = "f".repeat(64);
+      const seedImportInput = {
+        manifest: seedManifest,
+        fingerprint: changedFingerprint,
+        validationReport: seedCandidate.rows[0]!.validation_report,
+        assets: seedAssets.rows.map((row) => ({
+          asset: {
+            sha256: row.sha256,
+            namespace: row.namespace,
+            storageKey: row.storage_key,
+            filename: row.filename,
+            mediaType: row.media_type,
+            kind: row.kind,
+            bytes: Number(row.bytes),
+            metadata: row.metadata,
+          } satisfies AssetObjectRecord,
+          role: row.role,
+          lod: row.lod ?? undefined,
+          triangles: row.triangles ?? undefined,
+        })),
+      };
+      const changedSeed =
+        await repository.importApprovedSeedCandidate(seedImportInput);
+      assert.equal(changedSeed.alreadyPublished, true);
+      assert.equal(changedSeed.catalogNeedsRefresh, true);
+      const repeatedSeed =
+        await repository.importApprovedSeedCandidate(seedImportInput);
+      assert.equal(repeatedSeed.catalogNeedsRefresh, false);
 
       const bootstrapAccounting = await database.query<{
         credits: number;
@@ -76,6 +181,29 @@ test(
       assert.match(
         bootstrapAccounting.rows[0]!.source_sha256,
         /^[a-f0-9]{64}$/,
+      );
+      const riggingAccounting = await database.query<{
+        credits: number;
+        month_start: string;
+        source_sha256: string;
+        task_count: number;
+      }>(
+        `SELECT
+           credits,
+           month_start::text AS month_start,
+           source_sha256,
+           (metadata ->> 'taskCount')::integer AS task_count
+         FROM canopy.credit_adjustments
+         WHERE provider = 'tripo'
+           AND idempotency_key = 'initial-rigging:tripo:2026-07-20:v2.5-20260210'`,
+      );
+      assert.equal(riggingAccounting.rows.length, 1);
+      assert.equal(Number(riggingAccounting.rows[0]!.credits), 75);
+      assert.equal(riggingAccounting.rows[0]!.month_start, "2026-07-01");
+      assert.equal(Number(riggingAccounting.rows[0]!.task_count), 3);
+      assert.equal(
+        riggingAccounting.rows[0]!.source_sha256,
+        "d39e8592229cd9e30e9a42d6d97766287eb3d3866b22627ba350d35dc57026ad",
       );
 
       const seedSelection = await database.query<{
@@ -436,16 +564,23 @@ test(
          ) VALUES ($1, 'model', 1, 'mock', $2, 'success', $3, 'fixture-v1')`,
         [retryCandidateId, terminalTaskId, "b".repeat(64)],
       );
-      const retryResponse = await app.inject({
+      const retryWithoutSpendConfirmation = await app.inject({
         method: "POST",
         url: `/v1/admin/candidates/${retryCandidateId}/retry`,
         headers: auth,
         payload: { fromStage: "model" },
       });
+      assert.equal(retryWithoutSpendConfirmation.statusCode, 400);
+      const retryResponse = await app.inject({
+        method: "POST",
+        url: `/v1/admin/candidates/${retryCandidateId}/retry`,
+        headers: auth,
+        payload: { fromStage: "model", confirmSpend: true },
+      });
       assert.equal(retryResponse.statusCode, 202);
       assert.equal(
         retryResponse.json<{ maximumCredits: number }>().maximumCredits,
-        50,
+        75,
       );
       assert.equal(queue.jobs.at(-1)?.task, "poll_provider_task");
       assert.deepEqual(queue.jobs.at(-1)?.payload, {
@@ -453,6 +588,22 @@ test(
         stage: "model",
         resubmit: true,
       });
+      const retryAuthorization = await database.query<{
+        authorization_id: string;
+        from_stage: string;
+      }>(
+        `SELECT
+           validation_report #>> '{retryAuthorization,id}' AS authorization_id,
+           validation_report #>> '{retryAuthorization,fromStage}' AS from_stage
+         FROM canopy.generation_candidates
+         WHERE id = $1`,
+        [retryCandidateId],
+      );
+      assert.match(
+        retryAuthorization.rows[0]!.authorization_id,
+        /^[0-9a-f-]{36}$/,
+      );
+      assert.equal(retryAuthorization.rows[0]!.from_stage, "model");
       const retryReservations = await database.query<{
         status: string;
         reserved_credits: number;
@@ -470,7 +621,7 @@ test(
         ]),
         [
           ["released", 65],
-          ["active", 50],
+          ["active", 75],
         ],
       );
       const secondIntent = await repository.beginSubmissionIntent({
@@ -481,6 +632,112 @@ test(
       });
       assert.equal(secondIntent.created, true);
       assert.equal(secondIntent.attempt, 2);
+      const secondTask = await repository.completeProviderSubmission(
+        secondIntent.id,
+        {
+          candidateId: retryCandidateId,
+          stage: "model",
+          provider: "mock",
+          externalTaskId: `mock-model-retry-${randomUUID()}`,
+          requestHash: "d".repeat(64),
+          modelVersion: "fixture-v1",
+          sanitizedInput: {},
+        },
+      );
+      await repository.updateProviderTask({
+        id: secondTask.id,
+        status: "success",
+      });
+      const replayedLineage = await repository.beginSubmissionIntent({
+        candidateId: retryCandidateId,
+        stage: "model",
+        requestFingerprint: "c".repeat(64),
+        allowRetry: true,
+      });
+      assert.equal(replayedLineage.created, false);
+      assert.equal(replayedLineage.attempt, 2);
+
+      const ambiguousRetryFixture = await database.query<{ id: string }>(
+        `WITH selected_species AS (
+           SELECT id FROM canopy.species ORDER BY id LIMIT 1
+         ), inserted_run AS (
+           INSERT INTO canopy.generation_runs (
+             idempotency_key, scheduled_for, status, species_id, requested_by,
+             candidates_expected, auto_publish
+           )
+           SELECT $1, now(), 'review_required', id, 'integration-test', 1, false
+           FROM selected_species
+           RETURNING id, species_id
+         )
+         INSERT INTO canopy.generation_candidates (
+           run_id, species_id, ordinal, status, seed, prompt, prompt_summary,
+           negative_prompt, provider, model_version
+         )
+         SELECT id, species_id, 1, 'review_required', 43, 'ambiguous fixture',
+                'ambiguous fixture', '', 'mock', 'fixture-v1'
+         FROM inserted_run
+         RETURNING id`,
+        [`integration-ambiguous-retry:${randomUUID()}`],
+      );
+      const ambiguousRetryCandidateId = ambiguousRetryFixture.rows[0]!.id;
+      await repository.reservePipelineCredits(
+        ambiguousRetryCandidateId,
+        "mock",
+        90,
+        1000,
+      );
+      await database.query(
+        `INSERT INTO canopy.provider_submission_intents (
+           candidate_id, stage, attempt, status, request_fingerprint, last_error
+         ) VALUES ($1, 'reference', 1, 'ambiguous', $2, $3)`,
+        [
+          ambiguousRetryCandidateId,
+          "d".repeat(64),
+          "Provider response was lost after submission.",
+        ],
+      );
+
+      const ambiguousRetryResponse = await app.inject({
+        method: "POST",
+        url: `/v1/admin/candidates/${ambiguousRetryCandidateId}/retry`,
+        headers: auth,
+        payload: { fromStage: "reference", confirmSpend: true },
+      });
+      assert.equal(ambiguousRetryResponse.statusCode, 202);
+      assert.equal(
+        ambiguousRetryResponse.json<{ maximumCredits: number }>()
+          .maximumCredits,
+        90,
+      );
+      const ambiguousReservations = await database.query<{
+        status: string;
+        reserved_credits: number;
+      }>(
+        `SELECT status, reserved_credits
+         FROM canopy.credit_reservations
+         WHERE candidate_id = $1
+         ORDER BY created_at`,
+        [ambiguousRetryCandidateId],
+      );
+      assert.deepEqual(
+        ambiguousReservations.rows.map((row) => [
+          row.status,
+          Number(row.reserved_credits),
+        ]),
+        [
+          ["released", 90],
+          ["active", 90],
+        ],
+      );
+      const blockedAmbiguousRetry = await repository.beginSubmissionIntent({
+        candidateId: ambiguousRetryCandidateId,
+        stage: "reference",
+        requestFingerprint: "e".repeat(64),
+        allowRetry: true,
+      });
+      assert.equal(blockedAmbiguousRetry.created, false);
+      assert.equal(blockedAmbiguousRetry.status, "ambiguous");
+      assert.equal(blockedAmbiguousRetry.attempt, 1);
     } finally {
       await app.close();
       await queue.close();

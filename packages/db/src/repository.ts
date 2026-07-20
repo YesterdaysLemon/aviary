@@ -1,6 +1,10 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type {
   AdminPublicationItem,
+  BirdRigCapability,
+  BirdRigChannels,
+  BirdRigPlacement,
   BirdCatalogItem,
   CandidateInspection,
   CandidateStatus,
@@ -114,6 +118,7 @@ type CatalogRow = QueryResultRow & {
   prompt_summary: string;
   personality: "calm" | "curious" | "lively";
   display_scale: number;
+  validation_report: Record<string, unknown>;
   assets: Array<{
     role: string;
     lod: number | null;
@@ -122,6 +127,7 @@ type CatalogRow = QueryResultRow & {
     filename: string;
     mediaType: string;
     bytes: number;
+    metadata: Record<string, unknown>;
   }>;
 };
 
@@ -146,6 +152,15 @@ type CreditAdjustmentRow = QueryResultRow & {
   month_start: string;
   reason: string;
   source_sha256: string;
+  metadata: Record<string, unknown>;
+};
+
+type SeedAssetStateRow = QueryResultRow & {
+  role: string;
+  lod: number | null;
+  asset_namespace: "quarantine" | "public";
+  asset_sha256: string;
+  triangles: number | null;
   metadata: Record<string, unknown>;
 };
 
@@ -202,6 +217,7 @@ const CATALOG_ROWS_SQL = `
     c.provider,
     c.model_version,
     c.prompt_summary,
+    c.validation_report,
     s.personality,
     s.display_scale,
     COALESCE(
@@ -213,7 +229,8 @@ const CATALOG_ROWS_SQL = `
           'sha256', ao.sha256,
           'filename', ao.filename,
           'mediaType', ao.media_type,
-          'bytes', ao.bytes
+          'bytes', ao.bytes,
+          'metadata', ao.metadata
         ) ORDER BY ca.role, ca.lod
       ) FILTER (WHERE ao.sha256 IS NOT NULL),
       '[]'::jsonb
@@ -604,6 +621,7 @@ export class CanopyRepository {
     runId: string;
     candidateId: string;
     alreadyPublished: boolean;
+    catalogNeedsRefresh: boolean;
   }> {
     return this.database.transaction(async (client) => {
       const speciesResult = await client.query<{ id: string }>(
@@ -644,13 +662,22 @@ export class CanopyRepository {
         ],
       );
       const speciesId = speciesResult.rows[0]!.id;
-      const idempotencyKey = `seed:${input.manifest.species.slug}:${input.fingerprint}`;
+      const idempotencyKey = `seed:${input.manifest.species.slug}`;
+      const previousRun = await client.query<{
+        metadata: Record<string, unknown>;
+      }>(
+        "SELECT metadata FROM canopy.generation_runs WHERE idempotency_key = $1",
+        [idempotencyKey],
+      );
+      const previousFingerprint = previousRun.rows[0]?.metadata.seedFingerprint;
       const runResult = await client.query<RunRow>(
         `INSERT INTO canopy.generation_runs (
            idempotency_key, scheduled_for, status, species_id, requested_by,
            candidates_expected, auto_publish, started_at, metadata
          ) VALUES ($1,$2,'running',$3,'seed-import',1,true,now(),$4)
-         ON CONFLICT (idempotency_key) DO UPDATE SET updated_at = now()
+         ON CONFLICT (idempotency_key) DO UPDATE SET
+           metadata = canopy.generation_runs.metadata || EXCLUDED.metadata,
+           updated_at = now()
          RETURNING *`,
         [
           idempotencyKey,
@@ -660,6 +687,7 @@ export class CanopyRepository {
             initialSeed: true,
             providerTaskIds: input.manifest.generation.providerTaskIds ?? [],
             consumedCredits: input.manifest.generation.consumedCredits ?? 0,
+            seedFingerprint: input.fingerprint,
           },
         ],
       );
@@ -670,7 +698,11 @@ export class CanopyRepository {
            negative_prompt, provider, model_version, technical_score,
            silhouette_score, validation_report, generated_at, approved_at
          ) VALUES ($1,$2,1,'approved',$3,$4,$5,$6,$7,$8,1,1,$9,$10,now())
-         ON CONFLICT (run_id, ordinal) DO UPDATE SET updated_at = now()
+         ON CONFLICT (run_id, ordinal) DO UPDATE SET
+           validation_report =
+             canopy.generation_candidates.validation_report
+             || EXCLUDED.validation_report,
+           updated_at = now()
          RETURNING *`,
         [
           run.id,
@@ -686,6 +718,22 @@ export class CanopyRepository {
         ],
       );
       const candidate = candidateResult.rows[0]!;
+      const previousAssets = await client.query<SeedAssetStateRow>(
+        `SELECT
+           ca.role,
+           ca.lod,
+           ca.asset_namespace,
+           ca.asset_sha256,
+           ca.triangles,
+           ao.metadata
+         FROM canopy.candidate_assets ca
+         JOIN canopy.asset_objects ao
+           ON ao.namespace = ca.asset_namespace
+          AND ao.sha256 = ca.asset_sha256
+         WHERE ca.candidate_id = $1
+         ORDER BY ca.role, ca.lod NULLS FIRST`,
+        [candidate.id],
+      );
       for (const item of input.assets) {
         await client.query(
           `INSERT INTO canopy.asset_objects (
@@ -722,6 +770,22 @@ export class CanopyRepository {
           ],
         );
       }
+      const currentAssets = await client.query<SeedAssetStateRow>(
+        `SELECT
+           ca.role,
+           ca.lod,
+           ca.asset_namespace,
+           ca.asset_sha256,
+           ca.triangles,
+           ao.metadata
+         FROM canopy.candidate_assets ca
+         JOIN canopy.asset_objects ao
+           ON ao.namespace = ca.asset_namespace
+          AND ao.sha256 = ca.asset_sha256
+         WHERE ca.candidate_id = $1
+         ORDER BY ca.role, ca.lod NULLS FIRST`,
+        [candidate.id],
+      );
       const publication = await client.query(
         "SELECT 1 FROM canopy.publications WHERE candidate_id = $1 AND visible = true",
         [candidate.id],
@@ -740,6 +804,10 @@ export class CanopyRepository {
         runId: run.id,
         candidateId: candidate.id,
         alreadyPublished: Boolean(publication.rows[0]),
+        catalogNeedsRefresh:
+          Boolean(publication.rows[0]) &&
+          (previousFingerprint !== input.fingerprint ||
+            !isDeepStrictEqual(previousAssets.rows, currentAssets.rows)),
       };
     });
   }
@@ -942,6 +1010,7 @@ export class CanopyRepository {
       monthlyLimit: number;
     },
   ): Promise<GenerationCandidateRecord> {
+    const retryAuthorizationId = randomUUID();
     const target: CandidateStatus =
       fromStage === "validation"
         ? "validating"
@@ -949,7 +1018,11 @@ export class CanopyRepository {
           ? "reference_pending"
           : fromStage === "multiview"
             ? "multiview_pending"
-            : "model_pending";
+            : fromStage === "model"
+              ? "model_pending"
+              : fromStage === "rigcheck"
+                ? "rigcheck_pending"
+                : "rigging_pending";
     return this.database.transaction(async (client) => {
       const current = await client.query<CandidateRow>(
         "SELECT * FROM canopy.generation_candidates WHERE id = $1 FOR UPDATE",
@@ -958,6 +1031,19 @@ export class CanopyRepository {
       const row = current.rows[0];
       if (!row) throw new Error(`Generation candidate ${id} was not found.`);
       assertCandidateTransition(row.status, target);
+      const validationReport =
+        row.validation_report &&
+        typeof row.validation_report === "object" &&
+        !Array.isArray(row.validation_report)
+          ? row.validation_report
+          : {};
+      const nextValidationReport = {
+        ...validationReport,
+        retryAuthorization: {
+          id: retryAuthorizationId,
+          fromStage,
+        },
+      };
       if (creditReservation) {
         await client.query(
           "SELECT canopy.close_credit_reservation($1, 'released')",
@@ -975,11 +1061,12 @@ export class CanopyRepository {
       }
       const result = await client.query<CandidateRow>(
         `UPDATE canopy.generation_candidates
-         SET status = $2::canopy.candidate_status,
-             rejection_reason = NULL
-         WHERE id = $1
-         RETURNING *`,
-        [id, target],
+          SET status = $2::canopy.candidate_status,
+              rejection_reason = NULL,
+              validation_report = $3
+          WHERE id = $1
+          RETURNING *`,
+        [id, target, nextValidationReport],
       );
       await this.audit(
         client,
@@ -991,6 +1078,7 @@ export class CanopyRepository {
         result.rows[0],
         {
           fromStage,
+          retryAuthorizationId,
           reservedCredits: creditReservation?.credits ?? 0,
         },
       );
@@ -1001,7 +1089,7 @@ export class CanopyRepository {
   async reservePipelineCredits(
     candidateId: string,
     provider: string,
-    credits = 65,
+    credits = 90,
     monthlyLimit = 1000,
   ): Promise<string> {
     const result = await this.database.query<{ id: string }>(
@@ -1089,6 +1177,7 @@ export class CanopyRepository {
           attempt: number;
           status: "preparing" | "submitted" | "ambiguous" | "failed";
           external_task_id: string | null;
+          request_fingerprint: string;
           provider_task_status: ProviderTaskStatus | null;
         }
       >(
@@ -1097,6 +1186,7 @@ export class CanopyRepository {
            intent.attempt,
            intent.status,
            intent.external_task_id,
+           intent.request_fingerprint,
            task.status AS provider_task_status
          FROM canopy.provider_submission_intents intent
          LEFT JOIN canopy.provider_tasks task
@@ -1122,7 +1212,8 @@ export class CanopyRepository {
         ].includes(previous.provider_task_status);
       if (
         previous &&
-        (!input.allowRetry ||
+        (previous.request_fingerprint === input.requestFingerprint ||
+          !input.allowRetry ||
           (previous.status !== "failed" && !terminalProviderTask))
       ) {
         return {
@@ -1488,9 +1579,13 @@ export class CanopyRepository {
         sha256: string;
         bytes: number;
         namespace: "quarantine" | "public";
+        filename: string;
+        media_type: string;
+        metadata: Record<string, unknown>;
       }
     >(
-      `SELECT ca.role, ca.lod, ca.triangles, ao.sha256, ao.bytes, ao.namespace
+      `SELECT ca.role, ca.lod, ca.triangles, ao.sha256, ao.bytes, ao.namespace,
+              ao.filename, ao.media_type, ao.metadata
        FROM canopy.candidate_assets ca
        JOIN canopy.asset_objects ao
          ON ao.namespace = ca.asset_namespace
@@ -1503,13 +1598,81 @@ export class CanopyRepository {
       technicalPassed?: boolean;
       silhouettePassed?: boolean;
       gates?: CandidateInspection["gates"];
+      rigging?: {
+        passed?: boolean;
+        runtimeChannelsPassed?: boolean;
+        jointNames?: string[];
+        channels?: BirdRigChannels;
+        calibratedChannels?: BirdRigChannels;
+        bones?: number;
+        gates?: CandidateInspection["gates"];
+        curatorReview?: {
+          required?: boolean;
+          reasons?: string[];
+        };
+      };
     };
+    const riggedAsset = assets.rows.find(
+      (asset) =>
+        asset.namespace === "public" &&
+        asset.role === "rigged_model" &&
+        asset.lod === null,
+    );
+    const riggingMetadata = riggedAsset
+      ? parseCatalogRigging(riggedAsset.metadata)
+      : undefined;
+    const calibratedPlacement = parseCandidateRigPlacement(
+      candidate.candidate.validationReport,
+    );
+    const inspectedJointNames = parseCandidateRigJointNames(
+      candidate.candidate.validationReport,
+      Number(report.rigging?.bones ?? riggingMetadata?.boneCount ?? 0),
+    );
+    const inspectedChannels = parseCandidateRigChannels(
+      candidate.candidate.validationReport,
+      Number(report.rigging?.bones ?? riggingMetadata?.boneCount ?? 0),
+      false,
+    );
     return {
       candidateId,
       status: candidate.candidate.status,
+      species: {
+        slug: candidate.species.slug,
+        commonName: candidate.species.commonName,
+        personality: candidate.species.personality,
+        displayScale: candidate.species.displayScale,
+      },
       technicalPassed: report.technicalPassed === true,
       silhouettePassed: report.silhouettePassed === true,
-      gates: report.gates ?? [],
+      gates: [...(report.gates ?? []), ...(report.rigging?.gates ?? [])],
+      rigging: report.rigging
+        ? {
+            passed: report.rigging.passed === true,
+            runtimeChannelsPassed:
+              report.rigging.runtimeChannelsPassed === true,
+            jointNames: inspectedJointNames ?? [],
+            channels: inspectedChannels,
+            placement:
+              calibratedPlacement ??
+              (riggingMetadata
+                ? {
+                    restYaw: riggingMetadata.restYaw,
+                    perchAnchor: riggingMetadata.perchAnchor,
+                    perchOffset: riggingMetadata.perchOffset,
+                    gripRadius: riggingMetadata.gripRadius,
+                  }
+                : undefined),
+            curatorReviewRequired:
+              report.rigging.curatorReview?.required === true,
+            curatorReviewReasons: Array.isArray(
+              report.rigging.curatorReview?.reasons,
+            )
+              ? report.rigging.curatorReview.reasons.filter(
+                  (reason): reason is string => typeof reason === "string",
+                )
+              : [],
+          }
+        : undefined,
       rawAssets: assets.rows
         .filter((asset) => asset.namespace === "quarantine")
         .map((asset) => ({
@@ -1526,6 +1689,8 @@ export class CanopyRepository {
           sha256: asset.sha256,
           bytes: Number(asset.bytes),
           triangles: asset.triangles ?? undefined,
+          filename: asset.filename,
+          mediaType: asset.media_type,
         })),
     };
   }
@@ -1545,6 +1710,137 @@ export class CanopyRepository {
       );
     }
     return candidate;
+  }
+
+  async updateRigPlacement(
+    id: string,
+    placement: BirdRigPlacement,
+    actor: AuditActor,
+    channels?: BirdRigChannels,
+  ): Promise<void> {
+    assertRigPlacement(placement);
+    await this.database.transaction(async (client) => {
+      const candidate = await client.query<{
+        status: CandidateStatus;
+        validation_report: Record<string, unknown>;
+      }>(
+        "SELECT status, validation_report FROM canopy.generation_candidates WHERE id = $1 FOR UPDATE",
+        [id],
+      );
+      if (!candidate.rows[0]) {
+        throw new Error(`Generation candidate ${id} was not found.`);
+      }
+      if (candidate.rows[0].status !== "review_required") {
+        throw new Error(
+          "Rig placement may only be calibrated while curator review is required.",
+        );
+      }
+      const asset = await client.query<{
+        sha256: string;
+        metadata: Record<string, unknown>;
+      }>(
+        `SELECT ao.sha256, ao.metadata
+         FROM canopy.candidate_assets ca
+         JOIN canopy.asset_objects ao
+           ON ao.namespace = ca.asset_namespace
+          AND ao.sha256 = ca.asset_sha256
+         WHERE ca.candidate_id = $1
+           AND ca.role = 'rigged_model'
+           AND ca.lod IS NULL
+           AND ao.namespace = 'public'
+         LIMIT 1`,
+        [id],
+      );
+      const current = asset.rows[0];
+      const assetRigging = current
+        ? parseCatalogRigging(current.metadata)
+        : undefined;
+      if (!current || !assetRigging) {
+        throw new Error(
+          "Candidate does not have a validated public rig profile to calibrate.",
+        );
+      }
+      const report = candidate.rows[0].validation_report;
+      const existingRigging =
+        report.rigging &&
+        typeof report.rigging === "object" &&
+        !Array.isArray(report.rigging)
+          ? (report.rigging as Record<string, unknown>)
+          : undefined;
+      const inspectedJointNames = parseCandidateRigJointNames(
+        report,
+        assetRigging.boneCount,
+      );
+      if (
+        !existingRigging ||
+        existingRigging.structuralPassed !== true ||
+        existingRigging.rigType !== "avian" ||
+        Number(existingRigging.skins ?? 0) < 1 ||
+        Number(existingRigging.bones ?? 0) !== assetRigging.boneCount ||
+        existingRigging.unnamedJoints !== 0 ||
+        !isEmptyStringArray(existingRigging.duplicateJointNames) ||
+        !isEmptyStringArray(existingRigging.runtimeJointNameCollisions) ||
+        !inspectedJointNames ||
+        !assetRigging.jointNames ||
+        !stringArraysEqual(inspectedJointNames, assetRigging.jointNames)
+      ) {
+        throw new Error(
+          "Candidate does not have a structurally valid, unambiguous inspected rig to calibrate.",
+        );
+      }
+      const calibratedChannels = channels
+        ? parseRigChannels(channels, assetRigging.boneCount, {
+            requireRuntimeChannels: true,
+            allowedNames: inspectedJointNames,
+          })
+        : existingRigging.runtimeChannelsPassed === true
+          ? parseRigChannels(
+              existingRigging.calibratedChannels ?? existingRigging.channels,
+              assetRigging.boneCount,
+              {
+                requireRuntimeChannels: true,
+                allowedNames: inspectedJointNames,
+              },
+            )
+          : undefined;
+      if (!calibratedChannels) {
+        throw new Error(
+          "Rig channel calibration must assign unique inspected joints to at least one head and one spine channel.",
+        );
+      }
+      const previousPlacement = parseCandidateRigPlacement(report);
+      const previousChannels = parseCandidateRigChannels(
+        report,
+        assetRigging.boneCount,
+        false,
+      );
+      const nextReport = {
+        ...report,
+        rigging: {
+          ...existingRigging,
+          calibratedPlacement: placement,
+          calibratedChannels,
+          runtimeChannelsPassed: true,
+          passed: true,
+        },
+      };
+      await client.query(
+        `UPDATE canopy.generation_candidates
+         SET validation_report = $2
+         WHERE id = $1`,
+        [id, nextReport],
+      );
+      await this.audit(
+        client,
+        actor,
+        "candidate.rig-calibrated",
+        "candidate",
+        id,
+        { placement: previousPlacement, channels: previousChannels },
+        { placement, channels: calibratedChannels },
+        { riggedAssetSha256: current.sha256, rigReviewConfirmed: true },
+      );
+    });
   }
 
   async rejectCandidate(
@@ -1579,6 +1875,14 @@ export class CanopyRepository {
       const report = candidate.validation_report as {
         technicalPassed?: boolean;
         silhouettePassed?: boolean;
+        rigging?: {
+          passed?: boolean;
+          structuralPassed?: boolean;
+          runtimeChannelsPassed?: boolean;
+          rigType?: string;
+          skins?: number;
+          bones?: number;
+        };
       };
       if (report.technicalPassed !== true || report.silhouettePassed !== true) {
         throw new Error(
@@ -1596,6 +1900,44 @@ export class CanopyRepository {
       );
       if (Number(models.rows[0]!.count) < 3) {
         throw new Error("Candidate is missing one or more public model LODs.");
+      }
+      const run = await client.query<{ metadata: Record<string, unknown> }>(
+        "SELECT metadata FROM canopy.generation_runs WHERE id = $1",
+        [candidate.run_id],
+      );
+      const isInitialSeed = run.rows[0]?.metadata.initialSeed === true;
+      if (!isInitialSeed) {
+        const rigged = await client.query<{ count: string }>(
+          `SELECT count(*)::text AS count
+           FROM canopy.candidate_assets ca
+           JOIN canopy.asset_objects ao
+             ON ao.namespace = ca.asset_namespace
+            AND ao.sha256 = ca.asset_sha256
+           WHERE ca.candidate_id = $1
+             AND ca.role = 'rigged_model'
+             AND ca.lod IS NULL
+             AND ao.namespace = 'public'`,
+          [id],
+        );
+        if (
+          Number(rigged.rows[0]!.count) !== 1 ||
+          report.rigging?.passed !== true ||
+          report.rigging.structuralPassed !== true ||
+          report.rigging.runtimeChannelsPassed !== true ||
+          report.rigging.rigType !== "avian" ||
+          Number(report.rigging.skins ?? 0) < 1 ||
+          Number(report.rigging.bones ?? 0) < 1 ||
+          !parseCandidateRigPlacement(candidate.validation_report) ||
+          !parseCandidateRigChannels(
+            candidate.validation_report,
+            Number(report.rigging.bones ?? 0),
+            true,
+          )
+        ) {
+          throw new Error(
+            "Candidate is missing its validated public avian rigged model.",
+          );
+        }
       }
 
       await client.query(
@@ -1958,6 +2300,22 @@ function mapCatalogRow(
   });
   const preview = assets.find((asset) => asset.role === "preview");
   const reference = assets.find((asset) => asset.role === "reference");
+  const riggedModel = assets.find(
+    (asset) => asset.role === "rigged_model" && asset.lod === null,
+  );
+  const rigging = riggedModel
+    ? parseCatalogRigging(riggedModel.metadata)
+    : undefined;
+  const calibratedPlacement = parseCandidateRigPlacement(
+    row.validation_report ?? {},
+  );
+  const calibratedChannels = rigging
+    ? parseCandidateRigChannels(
+        row.validation_report ?? {},
+        rigging.boneCount,
+        false,
+      )
+    : undefined;
   return {
     id: row.candidate_id,
     slug: row.slug,
@@ -1984,12 +2342,311 @@ function mapCatalogRow(
         level: asset.lod as 0 | 1 | 2,
         triangles: Number(asset.triangles ?? 0),
       })),
+      riggedModel: riggedModel ? toAsset(riggedModel) : undefined,
       preview: preview ? toAsset(preview) : undefined,
       reference: reference ? toAsset(reference) : undefined,
     },
     animation: {
       personality: row.personality,
       scale: row.display_scale,
+      capabilities: rigging?.capabilities,
+      rig: rigging
+        ? {
+            provider: rigging.provider,
+            version: rigging.modelVersion,
+            type: "avian",
+            skinCount: rigging.skinCount,
+            boneCount: rigging.boneCount,
+            restYaw: calibratedPlacement?.restYaw ?? rigging.restYaw,
+            perchAnchor:
+              calibratedPlacement?.perchAnchor ?? rigging.perchAnchor,
+            perchOffset:
+              calibratedPlacement?.perchOffset ?? rigging.perchOffset,
+            gripRadius: calibratedPlacement?.gripRadius ?? rigging.gripRadius,
+            channels: calibratedChannels ?? rigging.channels,
+            providerTaskId: rigging.providerTaskId,
+            rigCheckTaskId: rigging.rigCheckTaskId,
+          }
+        : undefined,
     },
   };
+}
+
+function parseCatalogRigging(metadata: Record<string, unknown>):
+  | {
+      provider: string;
+      providerTaskId?: string;
+      rigCheckTaskId?: string;
+      modelVersion: string;
+      skinCount: number;
+      boneCount: number;
+      capabilities: BirdRigCapability[];
+      restYaw: number;
+      perchAnchor: number;
+      perchOffset: [number, number, number];
+      gripRadius: number;
+      jointNames?: string[];
+      channels: BirdRigChannels;
+    }
+  | undefined {
+  const value =
+    metadata.rigging &&
+    typeof metadata.rigging === "object" &&
+    !Array.isArray(metadata.rigging)
+      ? (metadata.rigging as Record<string, unknown>)
+      : undefined;
+  if (
+    !value ||
+    value.rigType !== "avian" ||
+    typeof value.modelVersion !== "string" ||
+    !Number.isInteger(value.skinCount) ||
+    Number(value.skinCount) < 1 ||
+    !Number.isInteger(value.boneCount) ||
+    Number(value.boneCount) < 1 ||
+    !Array.isArray(value.capabilities) ||
+    typeof value.restYaw !== "number" ||
+    !Number.isFinite(value.restYaw) ||
+    typeof value.perchAnchor !== "number" ||
+    !Number.isFinite(value.perchAnchor) ||
+    value.perchAnchor < -0.5 ||
+    value.perchAnchor > 1 ||
+    !Array.isArray(value.perchOffset) ||
+    value.perchOffset.length !== 3 ||
+    value.perchOffset.some(
+      (component) =>
+        typeof component !== "number" ||
+        !Number.isFinite(component) ||
+        Math.abs(component) > 1,
+    ) ||
+    typeof value.gripRadius !== "number" ||
+    !Number.isFinite(value.gripRadius) ||
+    value.gripRadius < 0.03 ||
+    value.gripRadius > 0.15
+  ) {
+    return undefined;
+  }
+  const capabilities = value.capabilities.filter(
+    (capability): capability is BirdRigCapability =>
+      capability === "perch" || capability === "hop" || capability === "flight",
+  );
+  if (
+    capabilities.length === 0 ||
+    capabilities.length !== value.capabilities.length ||
+    new Set(capabilities).size !== capabilities.length
+  ) {
+    return undefined;
+  }
+  const jointNames =
+    value.jointNames === undefined
+      ? undefined
+      : parseJointNames(value.jointNames, Number(value.boneCount));
+  if (value.jointNames !== undefined && !jointNames) return undefined;
+  const channels = parseRigChannels(value.channels, Number(value.boneCount), {
+    allowedNames: jointNames,
+  });
+  if (!channels) return undefined;
+  return {
+    provider:
+      typeof metadata.provider === "string" ? metadata.provider : "unknown",
+    providerTaskId:
+      typeof value.providerTaskId === "string"
+        ? value.providerTaskId
+        : undefined,
+    rigCheckTaskId:
+      typeof value.rigCheckTaskId === "string"
+        ? value.rigCheckTaskId
+        : undefined,
+    modelVersion: value.modelVersion,
+    skinCount: Number(value.skinCount),
+    boneCount: Number(value.boneCount),
+    capabilities,
+    restYaw: Number(value.restYaw),
+    perchAnchor: Number(value.perchAnchor),
+    perchOffset: [
+      Number(value.perchOffset[0]),
+      Number(value.perchOffset[1]),
+      Number(value.perchOffset[2]),
+    ],
+    gripRadius: Number(value.gripRadius),
+    jointNames,
+    channels,
+  };
+}
+
+function parseRigChannels(
+  value: unknown,
+  boneCount: number,
+  options: {
+    requireRuntimeChannels?: boolean;
+    allowedNames?: readonly string[];
+  } = {},
+): BirdRigChannels | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  const read = (key: keyof BirdRigChannels): string[] | undefined => {
+    const channel = record[key];
+    if (
+      !Array.isArray(channel) ||
+      channel.some((name) => typeof name !== "string" || name.length === 0)
+    ) {
+      return undefined;
+    }
+    return channel as string[];
+  };
+  const channels = {
+    head: read("head"),
+    spine: read("spine"),
+    leftLimb: read("leftLimb"),
+    rightLimb: read("rightLimb"),
+  };
+  if (
+    !channels.head ||
+    !channels.spine ||
+    !channels.leftLimb ||
+    !channels.rightLimb
+  ) {
+    return undefined;
+  }
+  if (
+    options.requireRuntimeChannels === true &&
+    (channels.head.length === 0 || channels.spine.length === 0)
+  ) {
+    return undefined;
+  }
+  const names = [
+    ...channels.head,
+    ...channels.spine,
+    ...channels.leftLimb,
+    ...channels.rightLimb,
+  ];
+  if (names.length > boneCount || new Set(names).size !== names.length) {
+    return undefined;
+  }
+  if (
+    options.allowedNames &&
+    names.some((name) => !new Set(options.allowedNames).has(name))
+  ) {
+    return undefined;
+  }
+  return channels as BirdRigChannels;
+}
+
+function parseJointNames(
+  value: unknown,
+  boneCount: number,
+): string[] | undefined {
+  if (
+    !Number.isInteger(boneCount) ||
+    boneCount < 1 ||
+    !Array.isArray(value) ||
+    value.length < 1 ||
+    value.length > boneCount ||
+    value.some((name) => typeof name !== "string" || name.length === 0)
+  ) {
+    return undefined;
+  }
+  const names = value as string[];
+  return new Set(names).size === names.length ? names : undefined;
+}
+
+function parseCandidateRigJointNames(
+  report: Record<string, unknown>,
+  boneCount: number,
+): string[] | undefined {
+  const rigging = candidateRiggingReport(report);
+  return rigging ? parseJointNames(rigging.jointNames, boneCount) : undefined;
+}
+
+function parseCandidateRigChannels(
+  report: Record<string, unknown>,
+  boneCount: number,
+  requireRuntimeChannels: boolean,
+): BirdRigChannels | undefined {
+  const rigging = candidateRiggingReport(report);
+  if (!rigging) return undefined;
+  const jointNames = parseJointNames(rigging.jointNames, boneCount);
+  if (rigging.jointNames !== undefined && !jointNames) return undefined;
+  if (requireRuntimeChannels && !jointNames) return undefined;
+  const value =
+    rigging.calibratedChannels === undefined
+      ? rigging.channels
+      : rigging.calibratedChannels;
+  return parseRigChannels(value, boneCount, {
+    requireRuntimeChannels,
+    allowedNames: jointNames,
+  });
+}
+
+function candidateRiggingReport(
+  report: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  return report.rigging &&
+    typeof report.rigging === "object" &&
+    !Array.isArray(report.rigging)
+    ? (report.rigging as Record<string, unknown>)
+    : undefined;
+}
+
+function isEmptyStringArray(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 0;
+}
+
+function stringArraysEqual(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
+  );
+}
+
+function assertRigPlacement(
+  placement: BirdRigPlacement,
+): asserts placement is BirdRigPlacement {
+  if (!isRigPlacement(placement)) {
+    throw new Error("Rig placement calibration is outside supported bounds.");
+  }
+}
+
+function parseCandidateRigPlacement(
+  report: Record<string, unknown>,
+): BirdRigPlacement | undefined {
+  const rigging =
+    report.rigging &&
+    typeof report.rigging === "object" &&
+    !Array.isArray(report.rigging)
+      ? (report.rigging as Record<string, unknown>)
+      : undefined;
+  const placement = rigging?.calibratedPlacement;
+  return isRigPlacement(placement) ? placement : undefined;
+}
+
+function isRigPlacement(value: unknown): value is BirdRigPlacement {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const placement = value as Record<string, unknown>;
+  return (
+    typeof placement.restYaw === "number" &&
+    Number.isFinite(placement.restYaw) &&
+    placement.restYaw >= -Math.PI &&
+    placement.restYaw <= Math.PI &&
+    typeof placement.perchAnchor === "number" &&
+    Number.isFinite(placement.perchAnchor) &&
+    placement.perchAnchor >= -0.5 &&
+    placement.perchAnchor <= 1 &&
+    Array.isArray(placement.perchOffset) &&
+    placement.perchOffset.length === 3 &&
+    placement.perchOffset.every(
+      (component) =>
+        typeof component === "number" &&
+        Number.isFinite(component) &&
+        Math.abs(component) <= 1,
+    ) &&
+    typeof placement.gripRadius === "number" &&
+    Number.isFinite(placement.gripRadius) &&
+    placement.gripRadius >= 0.03 &&
+    placement.gripRadius <= 0.15
+  );
 }

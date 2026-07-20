@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "provider": "tripo",
+  "providerApiVersion": "v2/openapi",
+  "rigModelVersion": "v2.5-20260210",
+  "rigType": "avian",
+  "spec": "tripo",
+  "generatedAt": "2026-07-20T06:30:00.000Z",
+  "billing": {
+    "rigCheckCredits": 0,
+    "rigCreditsPerModel": 25,
+    "modelCount": 3,
+    "consumedCredits": 75,
+    "costPerCreditUsd": 0.01,
+    "estimatedCostUsd": 0.75,
+    "projectCreditsAfterRun": 465,
+    "projectEstimatedCostUsdAfterRun": 4.65
+  },
+  "models": [
+    {
+      "slug": "gouldian-finch",
+      "sourceModelTaskId": "c2fd2cb1-079f-4b19-bdc9-a8a29de05d05",
+      "rigCheckTaskId": "881f0a18-30e5-45a7-ae49-44ecd37202d6",
+      "rigCheck": {
+        "riggable": true,
+        "recommendedType": "quadruped",
+        "selectedType": "avian",
+        "note": "The explicit avian type was selected because the subject is a bird; the output passed skin and Khronos validation."
+      },
+      "rigTaskId": "607c6269-97c2-4670-90a6-607885c964fa",
+      "consumedCredits": 25,
+      "output": {
+        "path": "seed-assets/rigged/gouldian-finch/bird-rigged.raw.glb",
+        "sha256": "80da23405a0f6db4dde11eac287f9b3e0f47ef765d3c02f17380a332b3d65e7a",
+        "bytes": 1491964,
+        "skins": 1,
+        "bones": 8,
+        "weightedVertices": 8303,
+        "animations": 0,
+        "khronosErrors": 0,
+        "khronosWarnings": 2
+      }
+    },
+    {
+      "slug": "lilac-breasted-roller",
+      "sourceModelTaskId": "59895885-a6b3-4d81-93ee-c2895b7dc8fe",
+      "rigCheckTaskId": "328a451a-f7aa-4814-a00b-e769e0913285",
+      "rigCheck": {
+        "riggable": true,
+        "recommendedType": "avian",
+        "selectedType": "avian"
+      },
+      "rigTaskId": "f511df53-269e-4583-8862-6f42935e5ec3",
+      "consumedCredits": 25,
+      "output": {
+        "path": "seed-assets/rigged/lilac-breasted-roller/bird-rigged.raw.glb",
+        "sha256": "e4c52f95442d086031890280159af893e4e2f3ee41265c7f87911e3280be9da0",
+        "bytes": 1421324,
+        "skins": 1,
+        "bones": 13,
+        "weightedVertices": 8766,
+        "animations": 0,
+        "khronosErrors": 0,
+        "khronosWarnings": 2
+      }
+    },
+    {
+      "slug": "keel-billed-toucan",
+      "sourceModelTaskId": "81fbaf2f-6ce1-4288-9c52-ecbae5bc4b82",
+      "rigCheckTaskId": "d816999f-ced6-456b-8be5-0e7b64adabf0",
+      "rigCheck": {
+        "riggable": true,
+        "recommendedType": "avian",
+        "selectedType": "avian"
+      },
+      "rigTaskId": "fbdc177f-ebca-4634-bb67-00bf62dd4025",
+      "consumedCredits": 25,
+      "output": {
+        "path": "seed-assets/rigged/keel-billed-toucan/bird-rigged.raw.glb",
+        "sha256": "49d679502fffd2a00f48205d14a68d0f25fae451cf36ada404ba4a4d274a9961",
+        "bytes": 795860,
+        "skins": 1,
+        "bones": 17,
+        "weightedVertices": 4389,
+        "animations": 0,
+        "khronosErrors": 0,
+        "khronosWarnings": 2
+      }
+    }
+  ],
+  "validation": {
+    "policyVersion": "avian-rig-v1",
+    "requiredSkins": 1,
+    "requiresJoints0": true,
+    "requiresWeights0": true,
+    "requiresSelfContainedGlb": true,
+    "khronosValidatorPackage": "gltf-validator@2.0.0-dev.3.10",
+    "acceptedWarnings": [
+      "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+      "NODE_SKINNED_MESH_NON_ROOT"
+    ],
+    "motionPolicy": {
+      "supported": ["perch", "hop", "look", "preen", "wing-settle"],
+      "unsupported": ["flight"],
+      "reason": "The source birds were generated with folded wings and have no flight-pose topology."
+    }
+  }
+}

@@ -40,26 +40,34 @@ The actor label is restricted to 64 letters, numbers, and `_.@-`. Caddy returns
 404 for curator routes from public client addresses; use local development, a
 private network, or the documented SSH tunnel.
 
-| Method | Path                                   | Body or result                                                            |
-| ------ | -------------------------------------- | ------------------------------------------------------------------------- |
-| `GET`  | `/api/v1/admin/runs`                   | Recent generation runs                                                    |
-| `GET`  | `/api/v1/admin/publications`           | Published and hidden bird records                                         |
-| `GET`  | `/api/v1/admin/alerts`                 | Open operational alerts, critical first                                   |
-| `GET`  | `/api/v1/admin/candidates/:id`         | Candidate, tasks, assets, and gate evidence                               |
-| `POST` | `/api/v1/admin/generate`               | `{ "confirmSpend": true, "speciesId"?: "<uuid>" }`                        |
-| `POST` | `/api/v1/admin/bootstrap`              | `{ "speciesCount": 1..3, "confirmSpend": true }`                          |
-| `POST` | `/api/v1/admin/candidates/:id/retry`   | `{ "fromStage"?: "reference" \| "multiview" \| "model" \| "validation" }` |
-| `POST` | `/api/v1/admin/candidates/:id/approve` | `{ "note"?: "...", "featured"?: false }`                                  |
-| `POST` | `/api/v1/admin/candidates/:id/reject`  | `{ "reason": "..." }`                                                     |
-| `POST` | `/api/v1/admin/birds/:id/hide`         | `{ "reason"?: "..." }`                                                    |
-| `POST` | `/api/v1/admin/birds/:id/restore`      | `{ "reason"?: "..." }`                                                    |
-| `GET`  | `/api/v1/admin/catalog/releases`       | Catalog release history                                                   |
-| `POST` | `/api/v1/admin/catalog/rollback`       | `{ "releaseId": "<uuid>", "reason": "..." }`                              |
+| Method | Path                                   | Body or result                                                                                                         |
+| ------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/admin/runs`                   | Recent generation runs                                                                                                 |
+| `GET`  | `/api/v1/admin/publications`           | Published and hidden bird records                                                                                      |
+| `GET`  | `/api/v1/admin/alerts`                 | Open operational alerts, critical first                                                                                |
+| `GET`  | `/api/v1/admin/candidates/:id`         | Candidate, tasks, assets, and gate evidence                                                                            |
+| `POST` | `/api/v1/admin/generate`               | `{ "confirmSpend": true, "speciesId"?: "<uuid>" }`                                                                     |
+| `POST` | `/api/v1/admin/bootstrap`              | `{ "speciesCount": 1..3, "confirmSpend": true }`                                                                       |
+| `POST` | `/api/v1/admin/candidates/:id/retry`   | `{ "confirmSpend": true, "fromStage"?: "reference" \| "multiview" \| "model" \| "rigcheck" \| "rig" \| "validation" }` |
+| `POST` | `/api/v1/admin/candidates/:id/approve` | `{ "note"?: "...", "featured"?: false, "confirmRigReview"?: true, "rigPlacement"?: { ... }, "rigChannels"?: { ... } }` |
+| `POST` | `/api/v1/admin/candidates/:id/reject`  | `{ "reason": "..." }`                                                                                                  |
+| `POST` | `/api/v1/admin/birds/:id/hide`         | `{ "reason"?: "..." }`                                                                                                 |
+| `POST` | `/api/v1/admin/birds/:id/restore`      | `{ "reason"?: "..." }`                                                                                                 |
+| `GET`  | `/api/v1/admin/catalog/releases`       | Catalog release history                                                                                                |
+| `POST` | `/api/v1/admin/catalog/rollback`       | `{ "releaseId": "<uuid>", "reason": "..." }`                                                                           |
 
 Paid entrypoints require both server-side generation enablement and an explicit
 `confirmSpend: true`. Accepted mutations return `202` when work is queued.
-Approval cannot bypass the required technical gates. Curator routes share a
-30-request-per-minute per-client limiter and return `429` when it is exceeded.
+Retry maximums cover the selected stage and every provider stage after it:
+reference 90 credits, multiview 85, model 75, and rig-check, rig, or validation 25. Validation retry includes a fresh avian rig.
+Approval cannot bypass the required technical or runtime-channel gates. For a
+new rig, approval records the curator's required forward-axis, perch-contact,
+conservative-pose review, and exact unique bone-channel map. Opaque provider
+joint names can be assigned in the live rig laboratory, but at least one head
+and one spine joint must resolve in the inspected GLB before publication. The
+approved candidate then advances its parent run to published.
+Curator routes share a 30-request-per-minute per-client limiter and return
+`429` when it is exceeded.
 
 ## Errors
 

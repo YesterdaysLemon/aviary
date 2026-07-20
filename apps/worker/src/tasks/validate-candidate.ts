@@ -12,6 +12,7 @@ import {
   type ContextTask,
   type WorkerHelpers,
 } from "./types.js";
+import { preserveRetryAuthorization } from "./retry-authorization.js";
 
 export function createValidateCandidateTask(
   context: WorkerContext,
@@ -21,6 +22,14 @@ export function createValidateCandidateTask(
     const candidateId = requireUuid(payload.candidateId, "candidateId");
     let candidate = await context.repository.getCandidateContext(candidateId);
     if (!candidate) throw new Error(`Candidate ${candidateId} was not found.`);
+    if (candidate.candidate.status === "approved") {
+      // Close the transition -> enqueue crash window. The static validator
+      // committed every derivative and gate before entering approved, so a
+      // retried job only needs to restore the durable run finalizer.
+      await queueFinalization(candidate.run.id, helpers);
+      return;
+    }
+    const previousValidationReport = candidate.candidate.validationReport;
     if (
       !["quarantined", "validating", "optimizing"].includes(
         candidate.candidate.status,
@@ -63,7 +72,10 @@ export function createValidateCandidateTask(
         {
           technicalScore: report.score,
           silhouetteScore: report.silhouette?.score ?? 0,
-          validationReport: report,
+          validationReport: preserveRetryAuthorization(
+            previousValidationReport,
+            report,
+          ),
           rejectionReason:
             "Candidate failed one or more automatic admission gates.",
         },
@@ -82,7 +94,10 @@ export function createValidateCandidateTask(
         {
           technicalScore: report.score,
           silhouetteScore: report.silhouette?.score ?? 0,
-          validationReport: report,
+          validationReport: preserveRetryAuthorization(
+            previousValidationReport,
+            report,
+          ),
         },
       );
     }
@@ -132,12 +147,16 @@ export function createValidateCandidateTask(
         "review_required",
         { actor: "worker" },
         {
-          validationReport: report,
+          validationReport: preserveRetryAuthorization(
+            previousValidationReport,
+            report,
+          ),
           rejectionReason: `Optimization failed safely before publication: ${
             error instanceof Error ? error.message : "unknown error"
           }`,
         },
       );
+      await context.repository.closeCreditReservation(candidateId, "settled");
       await queueFinalization(candidate.run.id, helpers);
       return;
     }
@@ -197,13 +216,16 @@ export function createValidateCandidateTask(
       });
     }
     await context.repository.recordCandidateAssetsBatch(candidateId, records);
-    const combinedReport = {
-      ...report,
-      technicalPassed: true,
-      silhouettePassed: true,
-      derivativeLods: derivativeValidation.reports,
-      monotonicTriangles: derivativeValidation.monotonicTriangles,
-    };
+    const combinedReport = preserveRetryAuthorization(
+      previousValidationReport,
+      {
+        ...report,
+        technicalPassed: true,
+        silhouettePassed: true,
+        derivativeLods: derivativeValidation.reports,
+        monotonicTriangles: derivativeValidation.monotonicTriangles,
+      },
+    );
     const derivedAverage =
       derivativeValidation.reports.reduce(
         (total, entry) => total + entry.report.score,

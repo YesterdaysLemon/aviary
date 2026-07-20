@@ -1,6 +1,6 @@
 {
-  "version": "seed-f57cc5da6ab4",
-  "generatedAt": "2026-07-20T04:00:00.000Z",
+  "version": "seed-rigged-54ec326d2537",
+  "generatedAt": "2026-07-20T06:30:00.000Z",
   "birds": [
     {
       "id": "seed-gouldian-finch",
@@ -29,6 +29,12 @@
           "mediaType": "model/gltf-binary",
           "level": 0,
           "triangles": 7415
+        },
+        "riggedModel": {
+          "url": "/birds/80da23405a0f6db4dde11eac287f9b3e0f47ef765d3c02f17380a332b3d65e7a/gouldian-finch-rigged.glb",
+          "sha256": "80da23405a0f6db4dde11eac287f9b3e0f47ef765d3c02f17380a332b3d65e7a",
+          "bytes": 1491964,
+          "mediaType": "model/gltf-binary"
         },
         "lods": [
           {
@@ -71,7 +77,25 @@
       },
       "animation": {
         "personality": "curious",
-        "scale": 0.76
+        "scale": 0.76,
+        "capabilities": ["perch", "hop"],
+        "rig": {
+          "provider": "tripo",
+          "version": "v2.5-20260210",
+          "type": "avian",
+          "skinCount": 1,
+          "boneCount": 8,
+          "restYaw": -1.201,
+          "perchAnchor": 0.01,
+          "perchOffset": [0, 0, 0],
+          "gripRadius": 0.06,
+          "channels": {
+            "head": [],
+            "spine": ["tripo::Spine_0"],
+            "leftLimb": ["tripo::0_Left_Limb_0"],
+            "rightLimb": ["tripo::0_Right_Limb_0", "tripo::0_Right_Limb_1"]
+          }
+        }
       }
     },
     {
@@ -101,6 +125,12 @@
           "mediaType": "model/gltf-binary",
           "level": 0,
           "triangles": 7652
+        },
+        "riggedModel": {
+          "url": "/birds/e4c52f95442d086031890280159af893e4e2f3ee41265c7f87911e3280be9da0/lilac-breasted-roller-rigged.glb",
+          "sha256": "e4c52f95442d086031890280159af893e4e2f3ee41265c7f87911e3280be9da0",
+          "bytes": 1421324,
+          "mediaType": "model/gltf-binary"
         },
         "lods": [
           {
@@ -143,7 +173,33 @@
       },
       "animation": {
         "personality": "calm",
-        "scale": 1
+        "scale": 1,
+        "capabilities": ["perch", "hop"],
+        "rig": {
+          "provider": "tripo",
+          "version": "v2.5-20260210",
+          "type": "avian",
+          "skinCount": 1,
+          "boneCount": 13,
+          "restYaw": -2.33,
+          "perchAnchor": 0.131,
+          "perchOffset": [0, 0, 0],
+          "gripRadius": 0.075,
+          "channels": {
+            "head": ["tripo::Head_0", "tripo::Head_1", "tripo::Head_2"],
+            "spine": ["tripo::Spine_0", "tripo::Spine_1"],
+            "leftLimb": [
+              "tripo::0_Left_Limb_0",
+              "tripo::0_Left_Limb_1",
+              "tripo::0_Left_Limb_2"
+            ],
+            "rightLimb": [
+              "tripo::0_Right_Limb_0",
+              "tripo::0_Right_Limb_1",
+              "tripo::0_Right_Limb_2"
+            ]
+          }
+        }
       }
     },
     {
@@ -173,6 +229,12 @@
           "mediaType": "model/gltf-binary",
           "level": 0,
           "triangles": 6743
+        },
+        "riggedModel": {
+          "url": "/birds/49d679502fffd2a00f48205d14a68d0f25fae451cf36ada404ba4a4d274a9961/keel-billed-toucan-rigged.glb",
+          "sha256": "49d679502fffd2a00f48205d14a68d0f25fae451cf36ada404ba4a4d274a9961",
+          "bytes": 795860,
+          "mediaType": "model/gltf-binary"
         },
         "lods": [
           {
@@ -215,7 +277,36 @@
       },
       "animation": {
         "personality": "lively",
-        "scale": 1.22
+        "scale": 1.22,
+        "capabilities": ["perch", "hop"],
+        "rig": {
+          "provider": "tripo",
+          "version": "v2.5-20260210",
+          "type": "avian",
+          "skinCount": 1,
+          "boneCount": 17,
+          "restYaw": -1.59,
+          "perchAnchor": 0.041,
+          "perchOffset": [0, 0, 0],
+          "gripRadius": 0.095,
+          "channels": {
+            "head": ["bone_15", "bone_16"],
+            "spine": ["tripo::Spine_0", "tripo::Spine_1", "tripo::Spine_2"],
+            "leftLimb": [
+              "tripo::0_Left_Limb_0",
+              "tripo::0_Left_Limb_1",
+              "tripo::0_Left_Limb_2",
+              "tripo::0_Left_Limb_3"
+            ],
+            "rightLimb": [
+              "tripo::0_Right_Limb_0",
+              "tripo::0_Right_Limb_1",
+              "tripo::0_Right_Limb_2",
+              "tripo::0_Right_Limb_3",
+              "tripo::0_Right_Limb_4"
+            ]
+          }
+        }
       }
     }
   ]

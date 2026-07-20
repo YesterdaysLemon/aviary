@@ -1,6 +1,7 @@
 * text=auto
 migrations/*.sql text eol=lf
 seed-assets/bootstrap-run.json text eol=lf
+seed-assets/rigging-run.json text eol=lf
 *.sh text eol=lf
 *.ps1 text eol=crlf
 *.glb binary

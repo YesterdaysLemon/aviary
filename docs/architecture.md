@@ -21,8 +21,10 @@ flowchart LR
 The web runtime renders the glasshouse, procedural fallback birds, catalog,
 timeline, details, and curator interface. It fetches a small mutable catalog;
 model files referenced by that catalog are immutable and independently cached.
-Generated static geometry receives code-driven motion, so v1 does not depend on
-provider rigging.
+Validated avian rigs receive bone-driven breathing, looking, hopping, and
+perching. Folded-wing seed geometry does not claim flight capability. Legacy
+or unavailable rigs retain the procedural whole-model fallback so the scene
+degrades safely.
 
 The API owns public catalog reads, asset delivery, health probes, and
 authenticated curator mutations. Contract schemas are shared with the client.
@@ -30,13 +32,21 @@ It does not expose provider keys or permit the browser to choose arbitrary
 download URLs.
 
 The worker owns the weekly schedule, provider calls, downloads, validation,
-optimization, and publication transaction. Graphile Worker stores jobs and
-retry state in PostgreSQL. A stable run key makes a scheduled week idempotent.
+optimization, and winner-only rigging. Graphile Worker stores jobs and retry
+state in PostgreSQL. A stable run key makes a scheduled week idempotent.
+Machine-valid rigs are cached in a review-required state; the authenticated
+curator action owns the final publication transaction after a pose/contact
+preview.
 
 PostgreSQL is the source of truth for species rotation, generation state,
 budgets, model metadata, approval history, and the current catalog pointer.
 The asset volume stores accepted raw masters and derived artifacts. Quarantine
 is not web-addressable.
+
+Static LODs and the selected winner's rig have separate immutable roles. The
+catalog can expose `assets.riggedModel`, motion capabilities, bone/skin counts,
+rest yaw, perch anchor, and exact named runtime channels while retaining the
+static LODs for low-quality and fallback rendering.
 
 ## Package boundaries
 

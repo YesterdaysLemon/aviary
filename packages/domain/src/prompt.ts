@@ -22,15 +22,15 @@ export function createBirdPrompt(
       : species.commonName;
   const prompt =
     `Single ${species.commonName} (${species.scientificName}) bird, ${details}. ` +
-    "Accurate natural proportions, complete body fully visible, folded wings, feet gently gripping a simple short perch, " +
-    "neutral three-quarter side view, clean pale studio background, centered subject, even soft light, " +
+    "Accurate natural proportions, complete body fully visible, folded wings, toes visibly curled as if gripping an invisible dowel about five percent of body height, no modeled support. " +
+    "Left-facing three-quarter side profile with the beak pointing toward image left, clean pale studio background, centered subject, even soft light, " +
     "stylized natural-history museum figure with realistic feather color blocks, game-ready 3D reference.";
 
   return {
     prompt,
     promptSummary: `${species.commonName}, folded-wing perched natural-history figure`,
     negativePrompt:
-      "spread wings, flying, extra wings, extra legs, missing feet, duplicate bird, scenery, cage, text, watermark, cropped body",
+      "spread wings, flying, extra wings, extra legs, missing feet, duplicate bird, scenery, branch, perch, stand, pedestal, cage, text, watermark, cropped body",
     seed,
   };
 }

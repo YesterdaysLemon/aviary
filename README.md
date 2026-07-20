@@ -2,18 +2,20 @@
 
 Canopy Slice is a living 3D glasshouse aviary. Orbit through a warm,
 sun-dappled habitat, focus individual birds, and browse a dated catalog that
-records where every model came from. Static generated models are animated in
-the browser with breathing, head turns, hops, perching, and restrained flight;
-procedural birds keep the experience intact while assets are loading or
-unavailable.
+records where every model came from. Validated avian skeletons drive breathing,
+head turns, hops, and perching; procedural motion keeps the experience intact
+while a rig is loading or unavailable.
 
 ![Canopy Slice desktop aviary](tests/e2e/__screenshots__/aviary-canvas-desktop-chromium.png)
 
 Behind the scene is a durable weekly pipeline. It chooses a non-repeating
 species, creates two Tripo candidates, downloads temporary results immediately,
 quarantines and validates them, optimizes approved GLBs into immutable
-content-addressed assets, and publishes only a candidate that clears every
-gate. The last-good catalog remains live when a run fails.
+content-addressed assets, selects the stronger candidate, and gives only that
+winner a validated Tripo v2.5 avian rig. Machine-valid winners are cached for a
+short curator preview of forward axis, perch contact, and conservative poses
+before publication. The last-good catalog remains live when a run fails or is
+waiting for that review.
 
 ## Highlights
 
@@ -22,7 +24,10 @@ gate. The last-good catalog remains live when a run fails.
 - Responsive desktop/mobile presentation and reduced-motion behavior
 - Typed Fastify API with a protected local curator surface
 - PostgreSQL-backed scheduled worker with idempotent weekly jobs
-- Provider-neutral generation with Tripo P1 and deterministic mock fixtures
+- Provider-neutral generation with Tripo P1, winner-only v2.5 avian rigs, and
+  deterministic mock fixtures
+- Exact persisted runtime bone-channel profiles plus a required visual
+  rig/contact review for new weekly residents
 - Three retained Tripo demo birds, selected from six generated candidates
 - Optional eBird species enrichment with an offline curated queue
 - Untrusted-asset quarantine, glTF validation, normalization, LODs, and Meshopt
@@ -99,11 +104,13 @@ TRIPO_API_KEY=your-key
 
 The worker reserves estimated credits transactionally before creating a paid
 task. It refuses work that could cross `MONTHLY_CREDIT_LIMIT=1000`. A normal
-two-candidate week is budgeted at 130 credits. CI forces mock mode and cannot
-spend provider credits.
+two-candidate week debits about 155 credits, while the initial 90-credit
+reservation per candidate safely includes either candidate becoming the
+25-credit rigged winner. CI forces mock mode and cannot spend provider credits.
 
-The initial demonstration generated six candidates and admitted three birds for
-an actual 390-credit provider charge (US $3.90 at the project accounting rate).
+The initial demonstration generated six candidates and admitted and rigged
+three birds for an actual 465-credit provider charge (US $4.65 at the project
+accounting rate).
 
 `EBIRD_API_KEY` and `EBIRD_REGION` are optional. When eBird is unavailable, the
 worker uses the checked-in deterministic species queue.
