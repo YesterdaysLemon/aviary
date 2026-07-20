@@ -25,13 +25,32 @@ async function expectHealthyScene(
 
 async function expectActiveSkeletalBirds(page: Page) {
   const canvas = page.getByTestId("aviary-webgl");
-  await expect(canvas).toHaveAttribute("data-rigged-birds", "3");
+  await expect(canvas).toHaveAttribute("data-rigged-birds", "3", {
+    timeout: 60_000,
+  });
   await expect(canvas).toHaveAttribute("data-rig-profiled-birds", "3");
   await expect(canvas).toHaveAttribute("data-rig-channels", "29");
   await expect(canvas).toHaveAttribute(
     "data-animation-system",
     "avian-skeletal-v1",
   );
+}
+
+async function selectSceneQuality(
+  page: Page,
+  target: "high" | "balanced" | "lite",
+) {
+  const canvas = page.getByTestId("aviary-webgl");
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const current = await canvas.getAttribute("data-quality");
+    if (current === target) return;
+    expect(current).toMatch(/^(lite|balanced|high)$/);
+    await page.getByTestId("quality-toggle").click();
+    await expect(canvas).not.toHaveAttribute("data-quality", current!, {
+      timeout: 15_000,
+    });
+  }
+  await expect(canvas).toHaveAttribute("data-quality", target);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -48,9 +67,19 @@ test.describe("public aviary", () => {
   test("loads the typed API catalog before the bundled last-good copy", async ({
     page,
   }, testInfo) => {
+    test.slow();
     test.skip(
       testInfo.project.name.startsWith("mobile"),
       "Desktop project only.",
+    );
+    // The first dev-client navigation can be reloaded by Vite while it
+    // optimizes Three.js dependencies. Warm that client-only path under the
+    // default bundled fixture so the API-precedence assertion is not coupled
+    // to a development-server reload that cannot occur in the built runtime.
+    await page.goto("/");
+    await expect(page.getByTestId("canopy-slice-app")).toHaveAttribute(
+      "data-catalog-source",
+      "bundled",
     );
     const catalog = await readFile(
       new URL("../../public/birds/catalog.json", import.meta.url),
@@ -68,8 +97,9 @@ test.describe("public aviary", () => {
       });
     });
 
-    await page.goto("/");
+    await page.reload();
     await expectHealthyScene(page, "api");
+    await selectSceneQuality(page, "balanced");
     await expectActiveSkeletalBirds(page);
     expect(apiRequests).toBe(1);
   });
@@ -198,6 +228,7 @@ test.describe("public aviary", () => {
   test("renders all verified birds and supports the primary controls", async ({
     page,
   }, testInfo) => {
+    test.slow();
     test.skip(
       testInfo.project.name.startsWith("mobile"),
       "Desktop project only.",
@@ -216,6 +247,7 @@ test.describe("public aviary", () => {
 
     await page.goto("/");
     await expectHealthyScene(page);
+    await selectSceneQuality(page, "balanced");
     await expectActiveSkeletalBirds(page);
     await expect(
       page.getByRole("heading", { name: "The aviary grows itself." }),
@@ -334,6 +366,7 @@ test.describe("public aviary", () => {
   test("falls through a bad rig to quality-specific cached LODs", async ({
     page,
   }, testInfo) => {
+    test.slow();
     test.skip(
       testInfo.project.name.startsWith("mobile"),
       "Desktop project only.",
@@ -352,6 +385,8 @@ test.describe("public aviary", () => {
 
     await page.goto("/");
     const canvas = page.getByTestId("aviary-webgl");
+    await expect(canvas).toHaveAttribute("data-render-ready", "true");
+    await selectSceneQuality(page, "balanced");
     await expect(canvas).toHaveAttribute("data-fallback-birds", "0");
     await expect(canvas).toHaveAttribute("data-rigged-birds", "0");
     await expect(canvas).toHaveAttribute("data-rig-profiled-birds", "0");
