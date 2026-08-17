@@ -242,16 +242,21 @@ export function CanopySliceApp() {
                 : "Studio specimens on view"}
           </span>
         </div>
-        <button
-          className="round-button info-button"
-          type="button"
-          aria-expanded={inspectorOpen}
-          aria-controls="field-guide"
-          onClick={() => setInspectorOpen((open) => !open)}
-        >
-          <span aria-hidden="true">i</span>
-          <span className="sr-only">Toggle field guide</span>
-        </button>
+        <div className="topbar-actions">
+          <a className="portfolio-link" href="https://alirezaafshan.com">
+            Portfolio
+          </a>
+          <button
+            className="round-button info-button"
+            type="button"
+            aria-expanded={inspectorOpen}
+            aria-controls="field-guide"
+            onClick={() => setInspectorOpen((open) => !open)}
+          >
+            <span aria-hidden="true">i</span>
+            <span className="sr-only">Toggle field guide</span>
+          </button>
+        </div>
       </header>
 
       <section className="hero-copy" data-testid="hero-copy">

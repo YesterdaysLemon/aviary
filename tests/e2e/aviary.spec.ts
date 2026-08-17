@@ -9,6 +9,10 @@ async function expectHealthyScene(
     "data-catalog-source",
     catalogSource,
   );
+  await expect(page.getByRole("link", { name: "Portfolio" })).toHaveAttribute(
+    "href",
+    "https://alirezaafshan.com",
+  );
   await expect(page.getByTestId("catalog-status")).toContainText(
     "3 cached residents",
   );

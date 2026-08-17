@@ -205,6 +205,40 @@ summary:focus-visible {
   pointer-events: auto;
 }
 
+.topbar-actions {
+  display: flex;
+  justify-self: end;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.portfolio-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid rgba(245, 238, 213, 0.48);
+  border-radius: 999px;
+  color: #f9f3de;
+  background: rgba(28, 55, 40, 0.22);
+  backdrop-filter: blur(10px);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.portfolio-link:hover,
+.portfolio-link:focus-visible {
+  transform: translateY(-1px);
+  background: rgba(245, 238, 213, 0.16);
+}
+
 .wordmark {
   justify-self: start;
   display: inline-flex;
@@ -1416,6 +1450,10 @@ summary:focus-visible {
 
   .topbar-center {
     display: none;
+  }
+
+  .portfolio-link {
+    min-height: 44px;
   }
 
   .hero-copy {
